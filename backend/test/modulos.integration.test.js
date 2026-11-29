@@ -251,9 +251,11 @@ test('agenda entrevistas locales y las sincroniza sin Google configurado', async
   const creacion = await peticion('POST', '/entrevistas', {
     token,
     cuerpo: {
+      titulo: 'Entrevista de prueba',
       candidatoId: candidato.id,
       fechaInicio: '2026-12-01T10:00:00-03:00',
       lugar: 'Sala 3',
+      modalidad: 'Remota',
     },
   });
   assert.equal(creacion.respuesta.status, 201);
@@ -274,7 +276,7 @@ test('agenda entrevistas locales y las sincroniza sin Google configurado', async
 
   const actualizacion = await peticion('PATCH', `/entrevistas/${entrevistaId}`, {
     token,
-    cuerpo: { notas: 'Llevar prueba técnica', estado: 'realizada' },
+    cuerpo: { titulo: 'Entrevista de prueba', notas: 'Llevar prueba técnica', estado: 'realizada' },
   });
   assert.equal(actualizacion.respuesta.status, 200);
   assert.equal(actualizacion.datos.entrevista.notas, 'Llevar prueba técnica');

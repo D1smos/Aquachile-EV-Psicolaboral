@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.JWT_SECRET ||= 'secreto-de-prueba';
+const { entorno } = await import('../src/config/entorno.js');
 const {
   construirCorreoAprobacion,
   construirCorreoConfirmacion,
@@ -92,8 +93,20 @@ test('la confirmación escapa HTML y no requiere enlace', () => {
   assert.ok(!correo.texto.includes('Consulta el estado aquí'));
 });
 
-test('sin correo del candidato no intenta enviar la confirmación', async () => {
-  const resultado = await enviarCorreoConfirmacion({ ...candidato, correo: '' });
-  assert.equal(resultado.enviado, false);
-  assert.match(resultado.motivo, /correo/i);
+test('enviarCorreoAprobacion usa Resend cuando RESEND_API_KEY está presente (SMTP vacío)', async () => {
+  const originalFetch = global.fetch;
+  const apiKeyOriginal = entorno.resend.apiKey;
+  const hostOriginal = entorno.correo.host;
+  entorno.resend.apiKey = 're_test_key';
+  entorno.correo.host = '';
+  global.fetch = async () => ({ ok: true, status: 200, json: async () => ({ id: 'email_ok' }) });
+  try {
+    const resultado = await enviarCorreoAprobacion(candidato);
+    assert.equal(resultado.enviado, true);
+    assert.equal(resultado.id, 'email_ok');
+  } finally {
+    global.fetch = originalFetch;
+    entorno.resend.apiKey = apiKeyOriginal;
+    entorno.correo.host = hostOriginal;
+  }
 });

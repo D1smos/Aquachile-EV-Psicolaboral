@@ -243,10 +243,12 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
             </section>
           </div>
 
-          <section className="analisis-ia-bloque">
-            <h4>
-              <i className="bi bi-diagram-3" aria-hidden="true" /> Competencias
-            </h4>
+          <details className="analisis-ia-bloque">
+            <summary>
+              <h4>
+                <i className="bi bi-diagram-3" aria-hidden="true" /> Competencias
+              </h4>
+            </summary>
             {competencias.length === 0 ? (
               <p className="analisis-ia-vacio">Sin competencias evaluadas.</p>
             ) : (
@@ -259,12 +261,14 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
                 ))}
               </div>
             )}
-          </section>
+          </details>
 
-          <section className="analisis-ia-bloque">
-            <h4>
-              <i className="bi bi-chat-square-quote" aria-hidden="true" /> Preguntas sugeridas para entrevista
-            </h4>
+          <details className="analisis-ia-bloque">
+            <summary>
+              <h4>
+                <i className="bi bi-chat-square-quote" aria-hidden="true" /> Preguntas sugeridas para entrevista
+              </h4>
+            </summary>
             {preguntas.length === 0 ? (
               <p className="analisis-ia-vacio">Sin preguntas sugeridas.</p>
             ) : (
@@ -278,7 +282,7 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
                 ))}
               </ol>
             )}
-          </section>
+          </details>
 
           {recomendacion && (
             <div className="analisis-ia-recomendacion">

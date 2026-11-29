@@ -27,7 +27,7 @@ describe('ModalEvaluacion', () => {
   });
   it('soporta fallos de asistencia/descarga, documentos, Escape y cierre por overlay', async () => {
     const user = userEvent.setup(); api.post.mockRejectedValue(new Error('IA indisponible')); api.descargarCv.mockRejectedValue(new Error('CV no disponible')); api.descargar.mockResolvedValue(undefined);
-    const view = mount(); await user.click(screen.getByText('Ver CV')); await waitFor(() => expect(api.descargarCv).toHaveBeenCalledWith(7, 'ana.pdf'));
+    const view = mount(); await user.click(screen.getByText('Ver CV')); await waitFor(() => expect(api.descargarCv).toHaveBeenCalledWith(7, 1, 'ana.pdf'));
     await user.click(screen.getByText('cert.pdf')); expect(api.descargar).toHaveBeenCalledWith('/candidatos/7/archivos/2', 'cert.pdf');
     await user.click(screen.getByRole('button', { name: /Generar asistencia/i })); await screen.findByText('IA indisponible');
     fireEvent.keyDown(document, { key: 'Escape' }); expect(props.onCerrar).toHaveBeenCalled(); view.unmount(); expect(document.body.style.overflow).toBe('');

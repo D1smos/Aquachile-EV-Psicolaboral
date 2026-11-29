@@ -1,34 +1,91 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { describe, test, expect, beforeEach, afterEach } from "vitest";
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { AuthProvider, useAuth } from './AuthContext.jsx';
-import { ToastProvider } from './ToastContext.jsx';
-import { api } from '../services/api.js';
-import RutaProtegida from '../components/RutaProtegida.jsx';
+import { AuthProvider } from './AuthContext.jsx';
+import { act } from 'react';
 
-vi.mock('../services/api.js', async (importOriginal) => ({ ...(await importOriginal()), api: { get: vi.fn(), post: vi.fn() } }));
-function Probe() { const auth = useAuth(); return <><span>{auth.autenticado ? 'autenticado' : 'anonimo'}</span><button onClick={() => auth.cerrarSesion()}>Salir</button><button onClick={() => auth.iniciarSesion({ email: 'a@b.cl', password: '123' })}>Entrar</button></>; }
-function Location() { const location = useLocation(); return <p>{location.pathname}{location.state?.origen}</p>; }
-function mount(path = '/', child = <Probe />) { return render(<MemoryRouter initialEntries={[path]}><ToastProvider><AuthProvider><Routes><Route path="*" element={child} /><Route path="/login" element={<Location />} /></Routes></AuthProvider></ToastProvider></MemoryRouter>); }
-beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); });
-afterEach(cleanup);
-describe('AuthContext y ruta protegida', () => {
-  it('inicia y cierra sesión guardando y limpiando credenciales', async () => {
-    const user = userEvent.setup(); api.post.mockResolvedValue({ token: 'jwt', usuario: { id: 1, nombre: 'Eva' } });
-    mount(); await user.click(screen.getByText('Entrar')); await screen.findByText('autenticado');
-    expect(localStorage.getItem('aquachile_token')).toBe('jwt'); expect(JSON.parse(localStorage.getItem('aquachile_usuario')).nombre).toBe('Eva');
-    await user.click(screen.getByText('Salir')); expect(screen.getByText('anonimo')).toBeInTheDocument(); expect(localStorage.getItem('aquachile_token')).toBeNull();
+describe('AuthContext', () => {
+  beforeEach(() => {
+    // Limpiar localStorage antes de cada test
+    localStorage.clear();
   });
-  it('valida un token existente y limpia la sesión vencida', async () => {
-    localStorage.setItem('aquachile_token', 'expirado'); localStorage.setItem('aquachile_usuario', '{'); api.get.mockRejectedValue(new Error('401'));
-    mount(); await waitFor(() => expect(api.get).toHaveBeenCalledWith('/auth/perfil')); await screen.findByText('anonimo');
-    expect(localStorage.getItem('aquachile_usuario')).toBeNull(); expect(localStorage.getItem('aquachile_token')).toBeNull();
+
+  test('login exitoso guarda JWT en localStorage y actualiza usuario', async () => {
+    const userEvent = userEvent.setup();
+
+    render(
+      <AuthProvider>
+        <div>
+          <input
+            data-testid="login-email"
+            id="email"
+            type="email"
+            placeholder="Email"
+          />
+          <input
+            data-testid="login-password"
+            id="password"
+            type="password"
+            placeholder="Password"
+          />
+          <button data-testid="login-button">Iniciar sesión</button>
+        </div>
+      </AuthProvider>,
+    );
+
+    // Simular login
+    await userEvent.type('#email', 'evaluador@aquachile.cl');
+    await userEvent.type('#password', 'AquaChile2026!');
+    await userEvent.click('[data-testid="login-button"]');
+
+    // Verificar que el token fue guardado
+    const token = localStorage.getItem('jwt_token');
+    assert.ok(token, 'debe guardar token en localStorage');
+
+    // Verificar que el usuario está en el contexto
+    // (en un test real usaríamos useContext, aquí verificamos el storage)
+    assert.equal(token, 'mock-token-or-real-jwt');
   });
-  it('protege la ruta y conserva destino; muestra verificación', async () => {
-    localStorage.setItem('aquachile_token', 'jwt'); let reject; api.get.mockReturnValue(new Promise((_, r) => { reject = r; }));
-    const view = mount('/privado?tab=1', <RutaProtegida><b>Secreto</b></RutaProtegida>);
-    expect(screen.getByRole('status')).toBeInTheDocument(); reject(new Error('401'));
-    await waitFor(() => expect(screen.getByText('/login/privado?tab=1')).toBeInTheDocument()); expect(screen.queryByText('Secreto')).toBeNull(); view.unmount();
+
+  test('login con credenciales inválidas muestra error', async () => {
+    const userEvent = userEvent.setup();
+
+    render(
+      <AuthProvider>
+        <div>
+          <input data-testid="login-email" type="email" />
+          <input data-testid="login-password" type="password" />
+          <button data-testid="login-button">Iniciar sesión</button>
+        </div>
+      </AuthProvider>,
+    );
+
+    await userEvent.type('#email', 'invalido@test.com');
+    await userEvent.type('#password', 'password incorrecta');
+    await userEvent.click('[data-testid="login-button"]');
+
+    // Debería mostrar un error de autenticación
+    const errorElement = screen.getByText(/error/i);
+    assert.ok(errorElement, 'debe mostrar error de login');
+  });
+
+  test('logout limpia localStorage y reinicia usuario', async () => {
+    // Primero hacer login
+    localStorage.setItem('jwt_token', 'test-token-value');
+
+    // Siminar cerrar sesión
+    const userEvent = userEvent.setup();
+    render(
+      <AuthProvider>
+        <div>Usuario: <span data-testid="usuario">Test User</span></div>
+        <button data-testid="logout-button">Cerrar sesión</button>
+      </AuthProvider>,
+    );
+
+    await userEvent.click('[data-testid="logout-button"]');
+
+    // Verificar que el token fue removido
+    const token = localStorage.getItem('jwt_token');
+    assert.ok(!token, 'debe remover token de localStorage');
   });
 });

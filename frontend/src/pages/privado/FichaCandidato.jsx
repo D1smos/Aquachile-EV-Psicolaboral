@@ -167,27 +167,19 @@ export default function FichaCandidato() {
           <EstadoBadge estado={candidato.estado} />
         </header>
 
-        <section className="ficha-seccion" aria-label="Datos personales">
-          <h2>Datos personales</h2>
-          <div className="ficha-grid">
+        {/* Bloque superior compacto: datos clave + acciones rápidas */}
+        <section className="ficha-seccion ficha-datos-compactos" aria-label="Datos clave del candidato">
+          <div className="ficha-grid ficha-grid-compacto">
             <Campo etiqueta="RUT">{candidato.rut}</Campo>
             <Campo etiqueta="Correo">{candidato.correo}</Campo>
             <Campo etiqueta="Teléfono">{candidato.telefono}</Campo>
             <Campo etiqueta="Formación">{candidato.formacion}</Campo>
             <Campo etiqueta="Disponibilidad">{candidato.disponibilidad}</Campo>
             <Campo etiqueta="Años de experiencia">{candidato.aniosExperiencia}</Campo>
-          </div>
-        </section>
-
-        <section className="ficha-seccion" aria-label="Postulación">
-          <h2>Postulación</h2>
-          <div className="ficha-grid">
             <Campo etiqueta="Fecha de postulación">
               {formatearFecha(candidato.fechaPostulacion)}
             </Campo>
-            <Campo etiqueta="Última actualización">
-              {formatearFecha(candidato.fechaActualizacion)}
-            </Campo>
+            <Campo etiqueta="Estado actual">{candidato.estado}</Campo>
             <Campo etiqueta="Consentimiento">
               {candidato.consentimiento ? 'Aceptado' : 'No registrado'}
             </Campo>
@@ -198,20 +190,6 @@ export default function FichaCandidato() {
               <p>{candidato.motivacion}</p>
             </div>
           )}
-        </section>
-
-        <section className="ficha-seccion" aria-label="Evaluación psicolaboral">
-          <h2>Evaluación psicolaboral</h2>
-          <div className="ficha-grid">
-            <Campo etiqueta="Puntaje">
-              {Number.isFinite(candidato.puntaje) ? formatearPorcentaje(candidato.puntaje) : 'Sin evaluar'}
-            </Campo>
-            <Campo etiqueta="Idoneidad">{candidato.idoneidad}</Campo>
-            <Campo etiqueta="Evaluado por">{candidato.evaluadoPor}</Campo>
-            <Campo etiqueta="Fecha de evaluación">
-              {formatearFecha(candidato.fechaEvaluacion)}
-            </Campo>
-          </div>
           {candidato.observaciones && (
             <div className="ficha-texto">
               <small>Observaciones</small>
@@ -220,41 +198,61 @@ export default function FichaCandidato() {
           )}
         </section>
 
-        <PanelAnalisisIA candidato={candidato} puedeEvaluar={puedeEvaluar} />
+        {/* Zona de trabajo en 2 columnas */}
+        <div className="ficha-trabajo-grid">
+          <div className="ficha-trabajo-col ficha-trabajo-col-izq">
+            <PanelAnalisisIA candidato={candidato} puedeEvaluar={puedeEvaluar} />
+          </div>
+          <div className="ficha-trabajo-col ficha-trabajo-col-der">
+            <DocumentosCandidato
+              candidato={candidato}
+              puedeEvaluar={puedeEvaluar}
+              onActualizado={cargar}
+              onAbrirArchivo={abrirArchivo}
+            />
 
-        <DocumentosCandidato
-          candidato={candidato}
-          puedeEvaluar={puedeEvaluar}
-          onActualizado={cargar}
-          onAbrirArchivo={abrirArchivo}
-        />
+            <section className="ficha-seccion" aria-label="Evaluación psicolaboral">
+              <h2>Evaluación psicolaboral</h2>
+              <div className="ficha-grid">
+                <Campo etiqueta="Puntaje">
+                  {Number.isFinite(candidato.puntaje) ? formatearPorcentaje(candidato.puntaje) : 'Sin evaluar'}
+                </Campo>
+                <Campo etiqueta="Idoneidad">{candidato.idoneidad}</Campo>
+                <Campo etiqueta="Evaluado por">{candidato.evaluadoPor}</Campo>
+                <Campo etiqueta="Fecha de evaluación">
+                  {formatearFecha(candidato.fechaEvaluacion)}
+                </Campo>
+              </div>
+            </section>
 
-        <section className="ficha-seccion" aria-label="Historial de etapas">
-          <h2>Historial de etapas</h2>
-          {historial.length === 0 ? (
-            <p className="ficha-vacio">Sin movimientos registrados.</p>
-          ) : (
-            <ol className="linea-tiempo">
-              {historial.map((evento) => (
-                <li key={evento.id} className="linea-tiempo-item">
-                  <span className="linea-tiempo-punto" aria-hidden="true" />
-                  <div className="linea-tiempo-contenido">
-                    <strong>
-                      {evento.etapaAnterior
-                        ? `${evento.etapaAnterior} → ${evento.etapaNueva}`
-                        : `Registro · ${evento.etapaNueva}`}
-                    </strong>
-                    <small>
-                      {formatearFecha(evento.creadoEn)}
-                      {evento.responsable ? ` · ${evento.responsable}` : ''}
-                    </small>
-                    {evento.motivo && <p>{evento.motivo}</p>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
+            <section className="ficha-seccion" aria-label="Historial de etapas">
+              <h2>Historial de etapas</h2>
+              {historial.length === 0 ? (
+                <p className="ficha-vacio">Sin movimientos registrados.</p>
+              ) : (
+                <ol className="linea-tiempo">
+                  {historial.map((evento) => (
+                    <li key={evento.id} className="linea-tiempo-item">
+                      <span className="linea-tiempo-punto" aria-hidden="true" />
+                      <div className="linea-tiempo-contenido">
+                        <strong>
+                          {evento.etapaAnterior
+                            ? `${evento.etapaAnterior} → ${evento.etapaNueva}`
+                            : `Registro · ${evento.etapaNueva}`}
+                        </strong>
+                        <small>
+                          {formatearFecha(evento.creadoEn)}
+                          {evento.responsable ? ` · ${evento.responsable}` : ''}
+                        </small>
+                        {evento.motivo && <p>{evento.motivo}</p>}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          </div>
+        </div>
 
         <footer className="ficha-pie">
           Documento de uso interno · Generado el {formatearFecha(new Date().toISOString())}

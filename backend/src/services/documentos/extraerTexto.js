@@ -1,3 +1,4 @@
+import './pdfPolyfill.js';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { entorno } from '../../config/entorno.js';
@@ -164,6 +165,7 @@ export const extraerTexto = async ({ buffer, nombreOriginal }) => {
     }
     return noSoportado();
   } catch (error) {
+    console.error('[extraerTexto] Error al extraer texto:', error?.message ?? error);
     return errorResultado(
       `No se pudo leer el documento: ${error?.message ?? 'formato no reconocido'}`,
       extension === '.pdf' ? 'pdf-parse' : extension === '.docx' ? 'mammoth' : null,

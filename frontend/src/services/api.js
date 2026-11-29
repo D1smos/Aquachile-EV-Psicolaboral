@@ -75,7 +75,17 @@ export const api = {
   actualizarOferta: (id, oferta) => ejecutar('PUT', `/ofertas/${encodeURIComponent(id)}`, { cuerpo: oferta }),
   cambiarEstadoOferta: (id, estado) => ejecutar('PATCH', `/ofertas/${encodeURIComponent(id)}/estado`, { cuerpo: { estado } }),
   eliminarOferta: (id) => ejecutar('DELETE', `/ofertas/${encodeURIComponent(id)}`),
-  descargarCv: (id, nombreArchivo = 'cv') => api.descargar(`/candidatos/${encodeURIComponent(id)}/cv`, nombreArchivo),
+  descargarCv: async (candidatoId, archivoId, nombreArchivo = 'cv') => {
+    const blobOriginal = await api.blob(`/candidatos/${encodeURIComponent(candidatoId)}/archivos/${encodeURIComponent(archivoId)}`);
+    const blob = new Blob([blobOriginal], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const ventana = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!ventana) {
+      URL.revokeObjectURL(url);
+      throw new Error('El navegador bloqueó la ventana emergente. Permite las ventanas emergentes e inténtalo de nuevo.');
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  },
   descargar: async (ruta, nombreArchivo) => {
     let respuesta;
     try {

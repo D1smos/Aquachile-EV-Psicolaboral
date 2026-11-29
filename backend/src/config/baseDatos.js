@@ -1,5 +1,14 @@
 import { entorno } from './entorno.js';
 
+let pool;
+if (entorno.db.url) {
+  const { pool: poolPg } = await import('./postgres.js');
+  pool = poolPg;
+} else {
+  pool = { query: async () => ({ rows: [], rowCount: 0 }) };
+}
+export { pool };
+
 const modulo = entorno.db.url ? await import('./postgres.js') : await import('./sqlite.js');
 
 export const {

@@ -6,6 +6,10 @@ const raizBackend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 
 dotenv.config({ path: path.join(raizBackend, '.env') });
 
+if (process.env.NODE_ENV === 'production' && process.env.SEED_DEMO === 'true') {
+  throw new Error('SEED_DEMO no puede estar activo en entornos de producción.');
+}
+
 const requerir = (clave) => {
   const valor = process.env[clave];
   if (!valor) {
@@ -55,10 +59,10 @@ export const entorno = Object.freeze({
     proveedor: String(process.env.LLM_PROVIDER ?? 'openrouter').trim().toLowerCase() || 'openrouter',
     baseUrl: String(process.env.LLM_BASE_URL ?? 'https://openrouter.ai/api/v1').trim().replace(/\/+$/, ''),
     apiKey: String(process.env.LLM_API_KEY ?? '').trim(),
-    modelo: String(process.env.LLM_MODEL ?? 'inclusionai/ling-3.2-flash:free').trim(),
-    fallbackModels: aLista(process.env.LLM_FALLBACK_MODELS ?? 'google/gemma-4-26b-a4b-it:free,google/gemma-4-31b-it:free'),
-    timeoutMs: aEntero(process.env.LLM_TIMEOUT_MS, 45000),
-    maxTokens: aEntero(process.env.LLM_MAX_TOKENS, 2000),
+    modelo: String(process.env.LLM_MODEL ?? 'nvidia/nemotron-3.5-lightning:free').trim(),
+    fallbackModels: aLista(process.env.LLM_FALLBACK_MODELS ?? 'openrouter/free,google/gemma-4-26b-a4b-it:free,google/gemma-4-31b-it:free'),
+    timeoutMs: aEntero(process.env.LLM_TIMEOUT_MS, 25000),
+    maxTokens: aEntero(process.env.LLM_MAX_TOKENS, 2500),
     rateLimit: aEntero(process.env.IA_RATE_LIMIT, 10),
     appUrl: String(process.env.LLM_APP_URL ?? 'http://localhost:5173').trim().replace(/\/+$/, ''),
     appName: String(process.env.LLM_APP_NAME ?? 'AquaChile-Psicolaboral').trim() || 'AquaChile-Psicolaboral',

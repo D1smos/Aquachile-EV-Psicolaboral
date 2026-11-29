@@ -102,11 +102,21 @@ export default function ModalEvaluacion({
     }));
   };
 
+  const verCv = async (archivo) => {
+    setDescargando(archivo.id);
+    try {
+      await api.descargarCv(candidato.id, archivo.id, archivo.nombreOriginal);
+    } catch (error) {
+      mostrarToast(error.message, 'error');
+    } finally {
+      setDescargando(null);
+    }
+  };
+
   const descargar = async (archivo) => {
     setDescargando(archivo.id);
     try {
-      if (archivo.tipo === 'cv') await api.descargarCv(candidato.id, archivo.nombreOriginal);
-      else await api.descargar(`/candidatos/${candidato.id}/archivos/${archivo.id}`, archivo.nombreOriginal);
+      await api.descargar(`/candidatos/${candidato.id}/archivos/${archivo.id}`, archivo.nombreOriginal);
     } catch (error) {
       mostrarToast(error.message, 'error');
     } finally {
@@ -198,61 +208,107 @@ export default function ModalEvaluacion({
         </header>
 
         <div className="modal-cuerpo">
-          <section className="modal-seccion">
-            <h4 className="seccion-titulo">Datos de la postulación</h4>
-            <dl className="datos-rejilla">
-              <div>
-                <dt>Correo</dt>
-                <dd>{candidato.correo}</dd>
-              </div>
-              <div>
-                <dt>Teléfono</dt>
-                <dd>{candidato.telefono}</dd>
-              </div>
-              <div>
-                <dt>Experiencia</dt>
-                <dd>{candidato.aniosExperiencia} años</dd>
-              </div>
-              <div>
-                <dt>Formación</dt>
-                <dd>{candidato.formacion}</dd>
-              </div>
-              <div>
-                <dt>Disponibilidad</dt>
-                <dd>{candidato.disponibilidad}</dd>
-              </div>
-              <div>
-                <dt>Postulación</dt>
-                <dd>{formatearFecha(candidato.fechaPostulacion)}</dd>
-              </div>
-            </dl>
-
-            <div className="archivos-fila">
-              <span className="etiqueta-campo">Documentos adjuntos</span>
-              {archivos.length === 0 ? (
-                <small className="sin-adjuntos">El candidato no adjuntó documentos.</small>
-              ) : (
-                <div className="archivos-lista">
-                  {archivos.map((archivo) => (
-                    <button
-                      key={archivo.id}
-                      type="button"
-                      className="boton-adjunto"
-                      onClick={() => descargar(archivo)}
-                      disabled={descargando === archivo.id}
-                    >
-                      <i className="bi bi-file-earmark-arrow-down" aria-hidden="true" />
-                      {archivo.tipo === 'cv' ? 'Ver CV' : archivo.nombreOriginal}
-                    </button>
-                  ))}
+          <section className="modal-seccion banda-superior">
+            <div className="cabecera-compacta">
+              <h4 className="seccion-titulo">Datos del candidato</h4>
+              <dl className="datos-rejilla datos-compactos">
+                <div>
+                  <dt>Correo</dt>
+                  <dd>{candidato.correo}</dd>
                 </div>
-              )}
+                <div>
+                  <dt>Teléfono</dt>
+                  <dd>{candidato.telefono}</dd>
+                </div>
+                <div>
+                  <dt>Experiencia</dt>
+                  <dd>{candidato.aniosExperiencia} años</dd>
+                </div>
+                <div>
+                  <dt>Formación</dt>
+                  <dd>{candidato.formacion}</dd>
+                </div>
+                <div>
+                  <dt>Disponibilidad</dt>
+                  <dd>{candidato.disponibilidad}</dd>
+                </div>
+                <div>
+                  <dt>Postulación</dt>
+                  <dd>{formatearFecha(candidato.fechaPostulacion)}</dd>
+                </div>
+              </dl>
+
+              <div className="archivos-fila">
+                <span className="etiqueta-campo">Documentos adjuntos</span>
+                {archivos.length === 0 ? (
+                  <small className="sin-adjuntos">El candidato no adjuntó documentos.</small>
+                ) : (
+                  <div className="archivos-lista">
+                    {archivos.map((archivo) => (
+                      <div key={archivo.id} className="archivo-item">
+                        {archivo.tipo === 'cv' ? (
+                          <>
+                            <button
+                              type="button"
+                              className="boton-adjunto"
+                              onClick={() => verCv(archivo)}
+                              disabled={descargando === archivo.id}
+                            >
+                              <i className="bi bi-file-earmark-pdf" aria-hidden="true" />
+                              Ver CV
+                            </button>
+                            <button
+                              type="button"
+                              className="boton-adjunto boton-adjunto-secundario"
+                              onClick={() => descargar(archivo)}
+                              disabled={descargando === archivo.id}
+                              title="Descargar"
+                              aria-label="Descargar CV"
+                            >
+                              <i className="bi bi-download" aria-hidden="true" />
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className="boton-adjunto"
+                            onClick={() => descargar(archivo)}
+                            disabled={descargando === archivo.id}
+                          >
+                            <i className="bi bi-file-earmark-arrow-down" aria-hidden="true" />
+                            {archivo.nombreOriginal}
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="estado-fila">
+                <label className="etiqueta-campo" htmlFor="estado-proceso">
+                  Cambiar estado
+                </label>
+                <select
+                  id="estado-proceso-cabecera"
+                  className="control-campo control-reducido"
+                  value={formulario.estado}
+                  onChange={cambiarEstado}
+                >
+                  {estados.map((estado) => (
+                    <option key={estado} value={estado}>
+                      {estado}
+                    </option>
+                  ))}
+                </select>
+                <EstadoBadge estado={formulario.estado} />
+              </div>
             </div>
           </section>
 
-          <section className="modal-seccion">
+          <section className="modal-seccion banda-superior">
             <div className="seccion-cabecera">
-              <h4 className="seccion-titulo">Apoyo automático</h4>
+              <h4 className="seccion-titulo">Análisis inteligente del CV</h4>
               <button
                 type="button"
                 className="boton boton-secundario boton-sm"
@@ -270,104 +326,151 @@ export default function ModalEvaluacion({
                 )}
               </button>
             </div>
-            <small className="ayuda-campo">
-              Cruza el CV con los puntajes y notas que llevas en esta evaluación. No reemplaza el juicio profesional.
+            <small className="ayuda-campo" role="note">
+              Apoyo referencial basado en el CV y la evaluación; la revisión humana obligatoria prevalece.
             </small>
-            <p className="ayuda-campo" role="note">
-              La asistencia es un apoyo: la revisión humana obligatoria prevalece sobre cualquier sugerencia automática.
-            </p>
-            <div className="campo-filtro">
-              <label className="etiqueta-campo" htmlFor="foco-asistencia">
-                Foco para la observación (opcional)
-              </label>
-              <input
-                id="foco-asistencia"
-                className="control-campo"
-                maxLength={300}
-                placeholder="Ej. reforzar liderazgo, seguridad o trabajo en equipo"
-                value={focoAsistencia}
-                onChange={(evento) => setFocoAsistencia(evento.target.value)}
-              />
-            </div>
             {asistencia && (
-              <div className="asistencia-resultado">
-                <div className="asistencia-cabecera">
-                  <span className={`chip ${asistencia.fuente === 'ia' ? 'chip-ok' : 'chip-brecha'}`}>
-                    {asistencia.fuente === 'ia' ? 'IA' : 'Asistencia local'}
-                  </span>
-                  {asistencia.advertenciaIA && <small>{asistencia.advertenciaIA}</small>}
-                </div>
-                <p>{asistencia.resumen}</p>
-                {asistencia.datosClave && (
-                  <div className="asistencia-datos-clave">
-                    <small>Datos clave del CV</small>
-                    <p>{asistencia.datosClave.resumenEjecutivo}</p>
-                    <div className="asistencia-datos-clave-meta">
-                      <span><i className="bi bi-briefcase" aria-hidden="true" /> {asistencia.datosClave.cargo || candidato.cargo}</span>
-                      <span><i className="bi bi-clock-history" aria-hidden="true" /> {asistencia.datosClave.anosExperienciaEstimados} años estimados</span>
+              <div className="asistencia-resultado asistencia-horizontal">
+                <div className="asistencia-lado">
+                  {Number.isFinite(asistencia.afinidad) ? (
+                    <div className="asistencia-afinidad">
+                      <span className="puntaje-valor">{asistencia.afinidad}%</span>
+                      <span className="puntaje-barra" aria-hidden="true">
+                        <span
+                          className={`puntaje-barra-relleno semaforo-${asistencia.semaforo ?? 'sin-datos'}`}
+                          style={{ width: `${Math.min(asistencia.afinidad, 100)}%` }}
+                        />
+                      </span>
+                      <small>{recomendacionPorSemaforo(asistencia.semaforo)}</small>
                     </div>
-                    {asistencia.datosClave.palabrasClave?.length > 0 && (
-                      <div className="chips">
-                        {asistencia.datosClave.palabrasClave.map((clave) => (
-                          <span key={clave} className="chip chip-ok">{clave}</span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                )}
-                {Number.isFinite(asistencia.afinidad) ? (
-                  <div className="asistencia-afinidad">
-                    <span className="puntaje-valor">{asistencia.afinidad}%</span>
-                    <span className="puntaje-barra" aria-hidden="true">
-                      <span
-                        className={`puntaje-barra-relleno semaforo-${asistencia.semaforo ?? 'sin-datos'}`}
-                        style={{ width: `${Math.min(asistencia.afinidad, 100)}%` }}
-                      />
-                    </span>
-                    <small>{recomendacionPorSemaforo(asistencia.semaforo)}</small>
-                  </div>
-                ) : (
-                  <small className="sin-adjuntos">Sin CV legible para calcular afinidad.</small>
-                )}
-                {asistencia.coincidencias?.length > 0 && (
-                  <div className="chips">
-                    {asistencia.coincidencias.map((clave) => (
-                      <span key={clave} className="chip chip-ok">
-                        {clave}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {asistencia.faltantes?.length > 0 && (
-                  <div className="chips">
-                    <small>Brechas:</small>
-                    {asistencia.faltantes.map((clave) => (
-                      <span key={clave} className="chip chip-brecha">
-                        {clave}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {asistencia.criterios_usados?.length > 0 && (
-                  <div className="asistencia-datos-clave">
-                    <small>Criterios usados</small>
+                  ) : (
+                    <small className="sin-adjuntos">Sin CV legible para calcular afinidad.</small>
+                  )}
+                  {asistencia.faltantes?.length > 0 && (
                     <div className="chips">
-                      {asistencia.criterios_usados.map((criterio) => (
-                        <span key={criterio} className="chip chip-ok">{criterio}</span>
+                      <small>Brechas:</small>
+                      {asistencia.faltantes.map((clave) => (
+                        <span key={clave} className="chip chip-brecha">
+                          {clave}
+                        </span>
                       ))}
                     </div>
-                  </div>
-                )}
-                {asistencia.limitaciones && (
-                  <small className="ayuda-campo">{asistencia.limitaciones}</small>
-                )}
-                {ranking && ranking.total > 0 && (
-                  <small className="asistencia-ranking">
-                    {ranking.posicion
-                      ? `N° ${ranking.posicion} de ${ranking.total} en ${candidato.cargo} por afinidad`
-                      : `${ranking.total} ${ranking.total === 1 ? 'candidato con afinidad' : 'candidatos con afinidad'} en ${candidato.cargo}`}
-                  </small>
-                )}
+                  )}
+                </div>
+                <div className="asistencia-lado">
+                  {asistencia.datosClave ? (
+                    <div className="asistencia-datos-clave">
+                      <p>{asistencia.datosClave.resumenEjecutivo || asistencia.resumen}</p>
+                      <div className="asistencia-datos-clave-meta">
+                        <span><i className="bi bi-briefcase" aria-hidden="true" /> {asistencia.datosClave.cargo || candidato.cargo}</span>
+                        <span><i className="bi bi-clock-history" aria-hidden="true" /> {asistencia.datosClave.anosExperienciaEstimados} años estimados</span>
+                      </div>
+                      {asistencia.datosClave.palabrasClave?.length > 0 && (
+                        <div className="chips">
+                          {asistencia.datosClave.palabrasClave.map((clave) => (
+                            <span key={clave} className="chip chip-ok">{clave}</span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <p>{asistencia.resumen}</p>
+                  )}
+                  {asistencia.advertenciaIA && <small>{asistencia.advertenciaIA}</small>}
+                </div>
+                <details className="asistencia-detalles">
+                  <summary>Ver criterios y alcance del análisis</summary>
+                  {asistencia.criterios_usados?.length > 0 && (
+                    <div className="asistencia-datos-clave">
+                      <small>Criterios usados</small>
+                      <div className="chips">
+                        {asistencia.criterios_usados.map((criterio) => (
+                          <span key={criterio} className="chip chip-ok">{criterio}</span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {asistencia.limitaciones && (
+                    <small className="ayuda-campo">{asistencia.limitaciones}</small>
+                  )}
+                  {ranking && ranking.total > 0 && (
+                    <small className="asistencia-ranking">
+                      {ranking.posicion
+                        ? `N° ${ranking.posicion} de ${ranking.total} en ${candidato.cargo} por afinidad`
+                        : `${ranking.total} ${ranking.total === 1 ? 'candidato con afinidad' : 'candidatos con afinidad'} en ${candidato.cargo}`}
+                    </small>
+                  )}
+                </details>
+              </div>
+            )}
+          </section>
+
+          <div className="banda-central">
+            <section className="modal-seccion">
+              <div className="seccion-cabecera">
+                <h4 className="seccion-titulo">Evaluaciones</h4>
+                <span className={`indicador-validacion ${validacion.valido ? 'valido' : 'pendiente'}`}>
+                  {validacion.valido
+                    ? 'Completo'
+                    : `Faltan ${validacion.faltantes.length} respuesta${validacion.faltantes.length === 1 ? '' : 's'}`}
+                </span>
+              </div>
+
+              <CuestionarioEvaluacion
+                cuestionario={cuestionario}
+                respuestas={formulario.respuestas}
+                onRespuesta={responder}
+                invalidas={validacion.faltantes}
+              />
+            </section>
+
+            <section className="modal-seccion resumen-evaluacion">
+              <h4 className="seccion-titulo">Resultado calculado</h4>
+              <div className="resumen-principal">
+                <div className="anillo-puntaje" style={{ '--puntaje': `${previsualizacion.puntaje}` }}>
+                  <span>{formatearPorcentaje(previsualizacion.puntaje)}</span>
+                </div>
+                <div className="resumen-dimensiones">
+                  {previsualizacion.dimensiones.map((dimension) => (
+                    <div className="dimension-item" key={dimension.id}>
+                      <div className="dimension-cabecera">
+                        <span>{dimension.nombre}</span>
+                        <strong>{formatearPorcentaje(dimension.puntaje)}</strong>
+                      </div>
+                      <span className="puntaje-barra">
+                        <span
+                          className="puntaje-barra-relleno"
+                          style={{ width: `${Math.min(dimension.puntaje, 100)}%` }}
+                        />
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="dictamen">
+                <span className="etiqueta-campo">Idoneidad sugerida</span>
+                <EstadoBadge idoneidad={previsualizacion.idoneidad} />
+              </div>
+            </section>
+          </div>
+
+          <div className="banda-inferior">
+            <section className="modal-seccion">
+              <h4 className="seccion-titulo">Observación asistida</h4>
+              <div className="campo-filtro">
+                <label className="etiqueta-campo" htmlFor="foco-asistencia">
+                  Foco para la observación (opcional)
+                </label>
+                <input
+                  id="foco-asistencia"
+                  className="control-campo"
+                  maxLength={300}
+                  placeholder="Ej. reforzar liderazgo, seguridad o trabajo en equipo"
+                  value={focoAsistencia}
+                  onChange={(evento) => setFocoAsistencia(evento.target.value)}
+                />
+              </div>
+              {asistencia && (
                 <div className="asistencia-borrador">
                   <small>Borrador de observación guiado por la evaluación</small>
                   <p>{borradorParaInsertar}</p>
@@ -375,103 +478,56 @@ export default function ModalEvaluacion({
                     <i className="bi bi-arrow-down-square" aria-hidden="true" /> Usar como observaciones
                   </button>
                 </div>
-              </div>
-            )}
-          </section>
+              )}
+            </section>
 
-          <section className="modal-seccion">
-            <div className="seccion-cabecera">
-              <h4 className="seccion-titulo">Cuestionario psicolaboral</h4>
-              <span className={`indicador-validacion ${validacion.valido ? 'valido' : 'pendiente'}`}>
-                {validacion.valido
-                  ? 'Completo'
-                  : `Faltan ${validacion.faltantes.length} respuesta${validacion.faltantes.length === 1 ? '' : 's'}`}
-              </span>
-            </div>
-
-            <CuestionarioEvaluacion
-              cuestionario={cuestionario}
-              respuestas={formulario.respuestas}
-              onRespuesta={responder}
-              invalidas={validacion.faltantes}
-            />
-          </section>
-
-          <section className="modal-seccion resumen-evaluacion">
-            <h4 className="seccion-titulo">Resultado calculado</h4>
-            <div className="resumen-principal">
-              <div className="anillo-puntaje" style={{ '--puntaje': `${previsualizacion.puntaje}` }}>
-                <span>{formatearPorcentaje(previsualizacion.puntaje)}</span>
-              </div>
-              <div className="resumen-dimensiones">
-                {previsualizacion.dimensiones.map((dimension) => (
-                  <div className="dimension-item" key={dimension.id}>
-                    <div className="dimension-cabecera">
-                      <span>{dimension.nombre}</span>
-                      <strong>{formatearPorcentaje(dimension.puntaje)}</strong>
-                    </div>
-                    <span className="puntaje-barra">
-                      <span
-                        className="puntaje-barra-relleno"
-                        style={{ width: `${Math.min(dimension.puntaje, 100)}%` }}
-                      />
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="dictamen">
-              <span className="etiqueta-campo">Idoneidad sugerida</span>
-              <EstadoBadge idoneidad={previsualizacion.idoneidad} />
-            </div>
-          </section>
-
-          <section className="modal-seccion">
-            <label className="etiqueta-campo" htmlFor="observaciones">
-              Observaciones del evaluador
-            </label>
-            <textarea
-              id="observaciones"
-              className="control-campo"
-              rows={3}
-              maxLength={1000}
-              placeholder="Fortalezas, riesgos y recomendaciones del proceso…"
-              value={formulario.observaciones}
-              onChange={(evento) =>
-                setFormulario((previo) => ({ ...previo, observaciones: evento.target.value }))
-              }
-            />
-            <small className="contador">{formulario.observaciones.length}/1000</small>
-          </section>
-
-          <section className="modal-seccion cierre-proceso">
-            <h4 className="seccion-titulo">Cierre del proceso</h4>
-            <div className="estado-fila">
-              <label className="etiqueta-campo" htmlFor="estado-proceso">
-                Estado del proceso
+            <section className="modal-seccion">
+              <label className="etiqueta-campo" htmlFor="observaciones">
+                Observaciones del evaluador
               </label>
-              <select
-                id="estado-proceso"
-                className="control-campo control-reducido"
-                value={formulario.estado}
-                onChange={cambiarEstado}
-              >
-                {estados.map((estado) => (
-                  <option key={estado} value={estado}>
-                    {estado}
-                  </option>
-                ))}
-              </select>
-              <EstadoBadge estado={formulario.estado} />
-            </div>
-            <p className="nota-aprobacion">
-              <i className="bi bi-envelope-check" aria-hidden="true" />
-              <span>
-                Si el estado cambia a <strong>Aprobado</strong>, se enviará un correo automático a{' '}
-                {candidato.correo}.
-              </span>
-            </p>
-          </section>
+              <textarea
+                id="observaciones"
+                className="control-campo"
+                rows={3}
+                maxLength={1000}
+                placeholder="Fortalezas, riesgos y recomendaciones del proceso…"
+                value={formulario.observaciones}
+                onChange={(evento) =>
+                  setFormulario((previo) => ({ ...previo, observaciones: evento.target.value }))
+                }
+              />
+              <small className="contador">{formulario.observaciones.length}/1000</small>
+
+              <section className="modal-seccion cierre-proceso">
+                <h4 className="seccion-titulo">Cierre del proceso</h4>
+                <div className="estado-fila">
+                  <label className="etiqueta-campo" htmlFor="estado-proceso">
+                    Estado del proceso
+                  </label>
+                  <select
+                    id="estado-proceso"
+                    className="control-campo control-reducido"
+                    value={formulario.estado}
+                    onChange={cambiarEstado}
+                  >
+                    {estados.map((estado) => (
+                      <option key={estado} value={estado}>
+                        {estado}
+                      </option>
+                    ))}
+                  </select>
+                  <EstadoBadge estado={formulario.estado} />
+                </div>
+                <p className="nota-aprobacion">
+                  <i className="bi bi-envelope-check" aria-hidden="true" />
+                  <span>
+                    Si el estado cambia a <strong>Aprobado</strong>, se enviará un correo automático a{' '}
+                    {candidato.correo}.
+                  </span>
+                </p>
+              </section>
+            </section>
+          </div>
         </div>
 
         <footer className="modal-pie">

@@ -10,6 +10,9 @@ export const validarEntrevista = (datos = {}, { parcial = false } = {}) => {
   if (!parcial && !String(datos.candidatoId ?? '').trim()) {
     errores.push({ campo: 'candidatoId', mensaje: 'Selecciona un candidato' });
   }
+  if (!String(datos.titulo ?? '').trim()) {
+    errores.push({ campo: 'titulo', mensaje: 'El título es obligatorio' });
+  }
   if (!parcial && !fechaValida(datos.fechaInicio)) {
     errores.push({ campo: 'fechaInicio', mensaje: 'Indica una fecha y hora de inicio válidas' });
   }

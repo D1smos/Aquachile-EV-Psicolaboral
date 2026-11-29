@@ -41,6 +41,12 @@ test('sin CV legible la afinidad es nula y lo indica', () => {
   assert.equal(asistencia.requiere_revision_humana, true);
 });
 
+test('sin CV legible el borrador no incluye la frase de brechas criticas', () => {
+  const asistencia = construirAsistencia(candidatoBase, null);
+  const borrador = asistencia.borradorObservacion ?? asistencia.borrador;
+  assert.ok(!borrador.includes('No se observan brechas críticas en los términos revisados del CV.'));
+});
+
 test('la afinidad mide coincidencias entre CV y cargo', () => {
   const texto = 'Experiencia como monitor en planta de producción y bodega.';
   const asistencia = construirAsistencia(candidatoBase, texto);

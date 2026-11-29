@@ -106,11 +106,13 @@ export const crearEventoCalendar = async (
     if (!evento?.id) {
       throw new ErrorHttp('Google Calendar no devolvió el identificador del evento', 502);
     }
-    return {
+    const etag = evento?.etag;
+  return {
       googleEventId: evento.id,
       meetUrl: extraerMeetUrl(evento),
       evento,
       calendarId,
+      etag: etag ?? '',
     };
   }
   throw new ErrorHttp('No se pudo crear el evento en Google Calendar', 502);
@@ -123,35 +125,44 @@ export const actualizarEventoCalendar = async (
     candidato,
     accessToken,
     fetchImpl = globalThis.fetch,
-    calendarId = calendarioConfigurado(),
+    calendarId,
+    etag,
   },
 ) => {
   if (!accessToken) {
     throw new ErrorHttp('No hay credenciales de Google para actualizar el evento', 401);
   }
-  for (const calendarioId of calendariosCandidatos(calendarId)) {
-    const respuesta = await fetchImpl(
-      `${urlEvento(calendarioId, googleEventId)}?conferenceDataVersion=1&sendUpdates=all`,
-      {
-        method: 'PATCH',
-        headers: cabeceras(accessToken),
-        body: JSON.stringify(construirEvento(entrevista, candidato)),
-      },
-    );
-    if (respuesta.status === 404) {
-      continue;
-    }
-    const evento = await leerRespuesta(respuesta);
-    return {
-      googleEventId: evento?.id ?? googleEventId,
-      meetUrl: extraerMeetUrl(evento),
-      evento,
-      calendarId: calendarioId,
-    };
+  const calendarIdDefinido = calendarId ?? calendarioConfigurado();
+  const headers = { ...cabeceras(accessToken) };
+  if (etag) {
+    headers['If-Match'] = etag;
   }
-  throw new ErrorHttp('El evento no existe en Google Calendar', 404, [
-    { codigo: 'GOOGLE_EVENT_NOT_FOUND', mensaje: 'event_not_found' },
-  ]);
+  const respuesta = await fetchImpl(
+    `${urlEvento(calendarIdDefinido, googleEventId)}?conferenceDataVersion=1&sendUpdates=all`,
+    {
+      method: 'PATCH',
+      headers,
+      body: JSON.stringify(construirEvento(entrevista, candidato)),
+    },
+  );
+  if (respuesta.status === 412) {
+    throw new ErrorHttp('Conflicto de versión en el evento de Google Calendar', 409, [
+      { codigo: 'GOOGLE_EVENT_CONFLICT', mensaje: 'El evento ha sido modificado por otro usuario' },
+    ]);
+  }
+  if (respuesta.status === 404) {
+    throw new ErrorHttp('El evento no existe en Google Calendar', 404, [
+      { codigo: 'GOOGLE_EVENT_NOT_FOUND', mensaje: 'event_not_found' },
+    ]);
+  }
+  const evento = await leerRespuesta(respuesta);
+  return {
+    googleEventId: evento?.id ?? googleEventId,
+    meetUrl: extraerMeetUrl(evento),
+    evento,
+    calendarId,
+    etag: evento?.etag ?? etag,
+  };
 };
 
 export const eliminarEventoCalendar = async (

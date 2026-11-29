@@ -145,6 +145,9 @@ const ESQUEMA = `
     googleEventId TEXT,
     meetUrl TEXT,
     errorSync TEXT,
+    calendarId TEXT,
+    etag TEXT,
+    calendarOwnerEmail TEXT,
     creadoEn TEXT NOT NULL,
     actualizadoEn TEXT NOT NULL
   );
@@ -152,6 +155,8 @@ const ESQUEMA = `
     id TEXT PRIMARY KEY,
     usuarioEmail TEXT NOT NULL UNIQUE,
     refreshTokenCifrado TEXT NOT NULL,
+    accessTokenCifrado TEXT,
+    expiraEn BIGINT,
     scope TEXT,
     tokenType TEXT,
     creadoEn TEXT NOT NULL,
@@ -168,6 +173,7 @@ const ESQUEMA = `
 `;
 
 let pool = null;
+export { pool };
 let esquemaListo = false;
 
 const MAPA_COLUMNAS = Object.fromEntries(
@@ -246,6 +252,18 @@ const asegurarEsquema = async () => {
     );
     await obtenerPool().query(
       "ALTER TABLE documento_textos ADD COLUMN IF NOT EXISTS palabrasClave TEXT NOT NULL DEFAULT '[]'",
+    );
+    await obtenerPool().query(
+      "UPDATE ofertas SET modalidad = CASE WHEN LOWER(TRIM(modalidad)) IN ('hibrido','híbrido','hibrida','híbrida') THEN 'Híbrida' WHEN LOWER(TRIM(modalidad)) IN ('remota','remoto') THEN 'Remota' ELSE 'Presencial' END WHERE modalidad NOT IN ('Presencial','Híbrida','Remota');"
+    );
+    await obtenerPool().query(
+      "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_modalidad') THEN ALTER TABLE ofertas ADD CONSTRAINT chk_modalidad CHECK (modalidad IN ('Presencial','Híbrida','Remota')); END IF; END \$\$;"
+    );
+    await obtenerPool().query(
+      "ALTER TABLE google_credenciales ADD COLUMN IF NOT EXISTS accessTokenCifrado TEXT;"
+    );
+    await obtenerPool().query(
+      "ALTER TABLE google_credenciales ADD COLUMN IF NOT EXISTS expiraEn BIGINT;"
     );
     esquemaListo = true;
   }

@@ -1,10 +1,12 @@
+import './documentos/pdfPolyfill.js';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { dbCandidatos } from '../config/baseDatos.js';
+import { dbCandidatos, dbDocumentosTexto, dbAnalisisIA } from '../config/baseDatos.js';
 import { entorno } from '../config/entorno.js';
-import { TIPOS_ARCHIVO } from '../domain/constantes.js';
+import { ESTADOS_TEXTO, TIPOS_ARCHIVO } from '../domain/constantes.js';
 import { evaluarRespuestas } from './evaluacion.service.js';
 import { consultarOpenRouter } from './ia/proveedor.js';
+import { sanitizarTextoPII } from './ia/sanitizarPII.js';
 import { obtenerCandidato, rutaLocalArchivo } from './candidato.service.js';
 import { almacenamiento } from './almacenamiento/index.js';
 
@@ -68,6 +70,15 @@ const extraerTextoCv = async (candidato) => {
   if (!cv) {
     return null;
   }
+  // Reutilizar texto ya extraído en BD antes de re-parsear en disco
+  try {
+    const documento = await dbDocumentosTexto.obtenerPorArchivo(cv.id);
+    if (documento && documento.texto && documento.estado === ESTADOS_TEXTO.OK) {
+      return documento.texto.slice(0, MAX_CARACTERES);
+    }
+  } catch {
+    // fallback a parseo en disco
+  }
   try {
     const fuente = await fuenteCv(cv);
     const extension = path.extname(cv.nombreOriginal).toLowerCase();
@@ -128,6 +139,7 @@ export const normalizarContextoEvaluacion = (contexto = {}) => {
     respuestas,
     observaciones: recortar(fuente.observaciones ?? fuente.notas, 2000),
     foco: recortar(fuente.foco ?? fuente.focoSolicitado, 500),
+    analisisPrevio: fuente.analisisPrevio ?? null,
   };
 };
 
@@ -174,9 +186,11 @@ const construirObservacionGuiada = (candidato, afinidad, coincidencias, faltante
           coincidencias.length > 0 ? `, destacando ${coincidencias.slice(0, 4).join(', ')}` : ''
         }.`;
   const brechas =
-    faltantes.length > 0
-      ? `Se sugiere indagar brechas en ${faltantes.slice(0, 4).join(', ')}.`
-      : 'No se observan brechas críticas en los términos revisados del CV.';
+    afinidad === null
+      ? ''
+      : faltantes.length > 0
+        ? `Se sugiere indagar brechas en ${faltantes.slice(0, 4).join(', ')}.`
+        : 'No se observan brechas críticas en los términos revisados del CV.';
   const notas = contexto.observaciones
     ? `Notas del evaluador consideradas: ${contexto.observaciones}.`
     : '';
@@ -219,7 +233,7 @@ export const construirPromptAsistencia = ({
   contexto = {},
 }) => {
   const documento = recortar(
-    String(texto ?? '').replace(/<\/?documento_no_confiable>/gi, ''),
+    sanitizarTextoPII(String(texto ?? '').replace(/<\/?documento_no_confiable>/gi, '')),
     entorno.documentos.maxCaracteresPrompt,
   );
   const sistema = [
@@ -392,9 +406,35 @@ export const generarAsistencia = async (
 ) => {
   const candidato = await obtenerCandidato(candidatoId);
   const textoCv = await extraerTextoCv(candidato);
-  const base = construirAsistencia(candidato, textoCv, contexto);
 
-  if (!entorno.ia.habilitada || !entorno.ia.apiKey || !textoCv) {
+  // Incluir análisis IA previo si existe
+  let analisisPrevio = null;
+  try {
+    const historial = await dbAnalisisIA.listarPorCandidato(candidatoId);
+    analisisPrevio = historial?.[0] ?? null;
+  } catch {
+    analisisPrevio = null;
+  }
+  const contextoEnriquecido = { ...contexto };
+  if (analisisPrevio?.resultado) {
+    const r = analisisPrevio.resultado;
+    contextoEnriquecido.analisisPrevio = {
+      resumen: r.resumen ?? '',
+      afinidad: r.afinidad?.score ?? null,
+      fortalezas: r.fortalezas ?? [],
+      brechas: r.brechas ?? [],
+    };
+  }
+
+  const base = construirAsistencia(candidato, textoCv, contextoEnriquecido);
+
+  const tieneContexto = contexto && (
+    contexto.puntaje !== undefined ||
+    contexto.dimensiones !== undefined ||
+    contexto.observaciones !== undefined
+  );
+
+  if (!entorno.ia.habilitada || !entorno.ia.apiKey || (!textoCv && !tieneContexto)) {
     return base;
   }
 

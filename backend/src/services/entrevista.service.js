@@ -3,6 +3,7 @@ import { entorno } from '../config/entorno.js';
 import { ESTADOS_ENTREVISTA, ESTADOS_SYNC_CALENDAR } from '../domain/constantes.js';
 import { ErrorHttp, noEncontrado } from '../utils/ErrorHttp.js';
 import { obtenerCandidato } from './candidato.service.js';
+import { enviarCorreoEntrevista } from './correo.service.js';
 import {
   actualizarEventoCalendar,
   crearEventoCalendar,
@@ -185,6 +186,7 @@ export const crearEntrevista = async (
     estado: ESTADOS_ENTREVISTA.PROGRAMADA,
     estadoSync: ESTADOS_SYNC_CALENDAR.PENDIENTE,
   });
+  void enviarCorreoEntrevista(candidato, entrevista).catch(() => {});
   return sincronizarConGoogle(entrevista, { usuarioEmail: evaluadorEmail, fetchImpl });
 };
 
@@ -218,6 +220,10 @@ export const actualizarEntrevista = async (
     : actual;
   if (!actualizada) {
     throw noEncontrado('Entrevista');
+  }
+  const candidatoActualizado = await obtenerCandidato(actualizada.candidatoId).catch(() => null);
+  if (candidatoActualizado) {
+    void enviarCorreoEntrevista(candidatoActualizado, actualizada).catch(() => {});
   }
   return sincronizarConGoogle(actualizada, {
     usuarioEmail: usuarioEmail ?? actualizada.evaluadorEmail,

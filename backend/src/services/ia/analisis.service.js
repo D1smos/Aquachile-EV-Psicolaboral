@@ -1,9 +1,9 @@
-import { dbAnalisisIA, dbDocumentosTexto } from '../../config/baseDatos.js';
+import { dbAnalisisIA, dbDocumentosTexto, dbOfertas } from '../../config/baseDatos.js';
 import { entorno } from '../../config/entorno.js';
 import { ESTADOS_ANALISIS, ESTADOS_TEXTO, TIPOS_ARCHIVO } from '../../domain/constantes.js';
 import { ErrorHttp, noEncontrado } from '../../utils/ErrorHttp.js';
-import { obtenerCandidato } from '../candidato.service.js';
-import { calcularHash } from '../documentos/extraerTexto.js';
+import { obtenerCandidato, rutaLocalArchivo } from '../candidato.service.js';
+import { calcularHash, extraerTexto } from '../documentos/extraerTexto.js';
 import { validarEsquemaAnalisis } from './esquema.js';
 import { PROMPT_VERSION, construirPrompt } from './prompts.js';
 import { consultarOpenRouter } from './proveedor.js';
@@ -18,7 +18,30 @@ const buscarDocumento = async (candidato, archivoId) => {
       { codigo: 'SIN_DOCUMENTO', mensaje: 'Sube un CV en PDF o DOCX antes de analizar' },
     ]);
   }
-  const documento = await dbDocumentosTexto.obtenerPorArchivo(archivo.id);
+  let documento = await dbDocumentosTexto.obtenerPorArchivo(archivo.id);
+  // Re-extraer si el texto cacheado está en error o sin texto
+  if (!documento || !documento.texto || documento.estado !== ESTADOS_TEXTO.OK) {
+    try {
+      const { readFile } = await import('node:fs/promises');
+      const buffer = await readFile(rutaLocalArchivo(archivo));
+      const extraido = await extraerTexto({ buffer, nombreOriginal: archivo.nombreOriginal });
+      if (extraido.estado === ESTADOS_TEXTO.OK && extraido.texto) {
+        documento = await dbDocumentosTexto.guardar({
+          archivoId: archivo.id,
+          texto: extraido.texto,
+          textoHash: extraido.textoHash,
+          paginas: extraido.paginas,
+          caracteres: extraido.caracteres,
+          anosExperiencia: extraido.anosExperiencia,
+          palabrasClave: extraido.palabrasClave,
+          estado: extraido.estado,
+          modeloExtraccion: extraido.modeloExtraccion,
+        });
+      }
+    } catch {
+      // si falla la re-extracción, mantener el error original
+    }
+  }
   if (!documento || !documento.texto || documento.estado !== ESTADOS_TEXTO.OK) {
     throw new ErrorHttp('El documento no tiene texto utilizable', 422, [
       { codigo: 'SIN_TEXTO', mensaje: 'El documento no tiene texto extraído suficiente' },
@@ -62,6 +85,15 @@ export const generarAnalisis = async (
   }
   const textoHash = documento.textoHash || calcularHash(documento.texto);
 
+  let oferta = null;
+  try {
+    if (candidato.ofertaId) {
+      oferta = await dbOfertas.obtener(candidato.ofertaId);
+    }
+  } catch {
+    oferta = null;
+  }
+
   if (!forzar) {
     const cache = await buscarEnCache({
       candidatoId: candidato.id,
@@ -74,9 +106,9 @@ export const generarAnalisis = async (
     }
   }
 
-  const prompt = construirPrompt({ candidato, cargo: cargoAnalisis, texto: documento.texto });
-  const respuesta = await proveedor({ prompt, modelo: entorno.ia.modelo });
-  const validado = validarEsquemaAnalisis(respuesta?.json ?? respuesta?.contenido ?? respuesta);
+  const prompt = construirPrompt({ candidato, cargo: cargoAnalisis, texto: documento.texto, oferta });
+  const respuesta = await proveedor({ prompt, modelo: entorno.ia.modelo, validador: validarEsquemaAnalisis });
+  const validado = respuesta?.json ?? respuesta?.contenido ?? respuesta;
   const modelo = respuesta?.modelo ?? entorno.ia.modelo;
   const analisis = await dbAnalisisIA.insertar({
     candidatoId: candidato.id,
@@ -108,4 +140,9 @@ export const revisarAnalisis = async (id, { estado, revisadoPor = null, comentar
   }
   const analisis = await dbAnalisisIA.actualizarRevision(id, { estado, revisadoPor });
   return { analisis, comentario: comentario ?? null };
+};
+
+export const analizarCandidato = async (candidatoId, cvTexto) => {
+  const { analisis } = await generarAnalisis(candidatoId, { archivoId: null, cargo: 'Monitor', generadoPor: 'test' });
+  return analisis;
 };

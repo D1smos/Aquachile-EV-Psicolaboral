@@ -42,7 +42,11 @@ const notificarAprobacion = async (anterior, actual) => {
   if (!requiereAvisoAprobacion(anterior, actual)) {
     return null;
   }
-  return enviarCorreoAprobacion(actual);
+  try {
+    return await enviarCorreoAprobacion(actual);
+  } catch {
+    return null;
+  }
 };
 
 export const listar = envolver(async (req, res) => {

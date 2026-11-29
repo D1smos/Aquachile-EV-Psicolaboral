@@ -235,3 +235,71 @@ test('reintenta sin response_format cuando el modelo free responde 400', async (
   assert.equal(cuerpos[1].response_format, undefined);
   assert.equal(cuerpos[1].model, process.env.LLM_MODEL);
 });
+
+test('fallback entre modelos ante JSON invalido', async () => {
+  const fetchMock = async (url, opciones) => {
+    const cuerpo = JSON.parse(opciones.body);
+    if (cuerpo.model === process.env.LLM_MODEL) {
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: '{ roto' } }] }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: JSON.stringify(analisisMock()) } }] }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  };
+
+  const resultado = await consultarOpenRouter({
+    prompt: { sistema: 'sistema', usuario: 'usuario' },
+    fetchImpl: fetchMock,
+    validador: (json) => json,
+  });
+  assert.equal(resultado.modelo, 'meta-llama/llama-3.3-70b-instruct:free');
+});
+
+test('fallback ante HTTP 404 del modelo principal', async () => {
+  const fetchMock = async (url, opciones) => {
+    const cuerpo = JSON.parse(opciones.body);
+    if (cuerpo.model === process.env.LLM_MODEL) {
+      return new Response(
+        JSON.stringify({ error: { message: 'Model unavailable', code: 404 } }),
+        { status: 404, headers: { 'content-type': 'application/json' } },
+      );
+    }
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: JSON.stringify(analisisMock()) } }] }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  };
+
+  const resultado = await consultarOpenRouter({
+    prompt: { sistema: 'sistema', usuario: 'usuario' },
+    fetchImpl: fetchMock,
+  });
+  assert.equal(resultado.modelo, process.env.LLM_FALLBACK_MODELS.split(',')[0]);
+});
+
+test('fallback ante JSON truncado', async () => {
+  const fetchMock = async (url, opciones) => {
+    const cuerpo = JSON.parse(opciones.body);
+    if (cuerpo.model === process.env.LLM_MODEL) {
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: '{"version":"1.0","resumen":"truncado' } }] }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: JSON.stringify(analisisMock()) } }] }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  };
+
+  const resultado = await consultarOpenRouter({
+    prompt: { sistema: 'sistema', usuario: 'usuario' },
+    fetchImpl: fetchMock,
+    validador: (json) => json,
+  });
+  assert.equal(resultado.modelo, process.env.LLM_FALLBACK_MODELS.split(',')[0]);
+});

@@ -85,18 +85,22 @@ const solicitarToken = async (parametros, fetchImpl) => {
   } catch {
     throw new ErrorHttp('No se pudo conectar con Google', 502);
   }
+  const status = respuesta.status;
   let datos = null;
   try {
     datos = await respuesta.json();
   } catch {
     datos = null;
   }
-  if (!respuesta.ok || !datos?.access_token) {
-    throw new ErrorHttp(
-      datos?.error_description ?? 'Google rechazó la solicitud de token',
-      502,
-      [{ codigo: 'GOOGLE_TOKEN_ERROR', mensaje: datos?.error ?? 'token_error' }],
-    );
+  if (!respuesta.ok) {
+    const errorMsg = datos?.error_description ?? datos?.error ?? 'Google Calendar error';
+    if (status === 400 || status === 401 || (datos?.error && datos.error.includes('invalid_grant'))) {
+      throw new ErrorHttp(errorMsg, 401, [{ codigo: 'GOOGLE_REAUTH_REQUIRED', mensaje: 'Token expirado o inválido; vuelve a autorizar la cuenta Google' }]);
+    }
+    throw new ErrorHttp(errorMsg, status, [{ codigo: 'GOOGLE_CALENDAR_ERROR', mensaje: errorMsg }]);
+  }
+  if (!datos?.access_token) {
+    throw new ErrorHttp('Google no devolvió access_token', 502, [{ codigo: 'GOOGLE_TOKEN_ERROR', mensaje: 'token_sin_access_token' }]);
   }
   return datos;
 };
@@ -157,6 +161,34 @@ export const intercambiarYGuardarGoogle = async (codigo, usuarioEmail, { fetchIm
   return tokens;
 };
 
+const obtenerTokenCacheado = async (usuarioEmail, fetchImpl) => {
+  if (!entorno.google.habilitado || !configurado()) {
+    return null;
+  }
+  const credencial = await dbGoogleCredenciales.obtenerPorUsuario(usuarioEmail);
+  if (!credencial?.refreshTokenCifrado) {
+    return null;
+  }
+  const refreshToken = descifrarToken(credencial.refreshTokenCifrado);
+  let tokens = await refrescarTokenGoogle(refreshToken, { fetchImpl });
+  const ahora = Date.now();
+  const expiraEn = tokens.expires_in ? ahora + tokens.expires_in * 1000 : null;
+  const accesoAunValido = !credencial.expiraEn || ahora < credencial.expiraEn - 60 * 1000;
+  if (accesoAunValido && credencial.accessTokenCifrado) {
+    return descifrarToken(credencial.accessTokenCifrado);
+  }
+  const accessTokenCifrado = cifrarToken(tokens.access_token);
+  await dbGoogleCredenciales.guardar({
+    usuarioEmail,
+    refreshTokenCifrado: credencial.refreshTokenCifrado,
+    accessTokenCifrado,
+    expiraEn,
+    scope: credencial.scope,
+    tokenType: credencial.tokenType,
+  });
+  return tokens.access_token;
+};
+
 export const obtenerAccessTokenGoogle = async (
   usuarioEmail,
   { fetchImpl = globalThis.fetch } = {},
@@ -168,9 +200,7 @@ export const obtenerAccessTokenGoogle = async (
   if (!credencial?.refreshTokenCifrado) {
     return null;
   }
-  const refreshToken = descifrarToken(credencial.refreshTokenCifrado);
-  const tokens = await refrescarTokenGoogle(refreshToken, { fetchImpl });
-  return tokens.access_token;
+  return await obtenerTokenCacheado(usuarioEmail, fetchImpl);
 };
 
 export const estadoGoogle = async (usuarioEmail) => {

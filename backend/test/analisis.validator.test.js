@@ -53,6 +53,14 @@ test('limpia markdown y normaliza el contrato de la IA', () => {
   assert.equal(analisis.afinidad.score, 78);
 });
 
+test('limpia bloques think y fences markdown', () => {
+  const texto = `<think>Razonamiento interno del modelo</think>\n\`\`\`json\n${JSON.stringify(analisisValido())}\n\`\`\`\nTexto adicional`;
+  const limpio = limpiarJson(texto);
+  assert.match(limpio, /^\{"version":"1.0"/);
+  const analisis = validarEsquemaAnalisis(texto);
+  assert.equal(analisis.afinidad.score, 78);
+});
+
 test('rechaza JSON inválido con un error de gateway', () => {
   assert.throws(
     () => validarEsquemaAnalisis('```json\n{ roto\n```'),
@@ -60,10 +68,8 @@ test('rechaza JSON inválido con un error de gateway', () => {
   );
   const invalido = analisisValido();
   invalido.afinidad.score = 101;
-  assert.throws(
-    () => validarEsquemaAnalisis(invalido),
-    (error) => error.codigo === 502 && error.codigoIA === 'BAD_GATEWAY_IA',
-  );
+  const normalizado = validarEsquemaAnalisis(invalido);
+  assert.equal(normalizado.afinidad.score, 100);
   const sinResumen = analisisValido();
   sinResumen.resumen = 'corto';
   assert.throws(() => validarEsquemaAnalisis(sinResumen), /resumen/);

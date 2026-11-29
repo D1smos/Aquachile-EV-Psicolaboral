@@ -5,6 +5,7 @@ import { envolver } from '../utils/envolver.js';
 
 const ESTADOS = new Set(['borrador', 'publicada', 'cerrada']);
 const CAMPOS_TEXTO = ['titulo', 'descripcion', 'ubicacion', 'familiaCargo', 'categoria', 'modalidad', 'fechaPublicacion', 'estado', 'funciones', 'requisitos', 'beneficios', 'sueldo'];
+const CAMPOS_EDITABLES = new Set(['titulo', 'descripcion', 'ubicacion', 'familiaCargo', 'categoria', 'modalidad', 'fechaPublicacion', 'cupos', 'funciones', 'requisitos', 'beneficios', 'sueldo', 'estado']);
 const limpiar = (datos = {}) => Object.fromEntries(CAMPOS_TEXTO.filter((campo) => Object.hasOwn(datos, campo)).map((campo) => [campo, String(datos[campo] ?? '').trim()]));
 const validar = (oferta) => {
   const faltantes = ['titulo', 'descripcion', 'ubicacion', 'categoria', 'modalidad'].filter((campo) => !oferta[campo]);
@@ -15,6 +16,9 @@ const validar = (oferta) => {
 };
 
 export const listarOfertasPublicas = envolver(async (req, res) => {
+  if (req.query.modalidad && !new Set(['Presencial', 'Híbrida', 'Remota']).has(req.query.modalidad)) {
+    return res.json({ ok: true, total: 0, ofertas: [] });
+  }
   const ofertas = await dbOfertas.listar({ q: req.query.q, categoria: req.query.categoria, modalidad: req.query.modalidad, estado: 'publicada' });
   res.json({ ok: true, total: ofertas.length, ofertas });
 });
@@ -31,7 +35,10 @@ export const listarOfertasPrivadas = envolver(async (req, res) => {
 });
 
 export const crearOferta = envolver(async (req, res) => {
-  const datos = limpiar(req.body);
+  const bodyFiltrado = Object.fromEntries(
+    Object.entries(req.body).filter(([campo]) => CAMPOS_EDITABLES.has(campo))
+  );
+  const datos = limpiar(bodyFiltrado);
   datos.estado ||= 'borrador';
   datos.familiaCargo ||= datos.categoria;
   datos.fechaPublicacion ||= new Date().toISOString().slice(0, 10);
@@ -46,7 +53,10 @@ export const crearOferta = envolver(async (req, res) => {
 export const actualizarOferta = envolver(async (req, res) => {
   const existente = await dbOfertas.obtener(req.params.id);
   if (!existente) throw new ErrorHttp('Oferta no encontrada', 404);
-  const datos = { ...existente, ...limpiar(req.body), cupos: Number(req.body?.cupos ?? existente.cupos) };
+  const bodyFiltrado = Object.fromEntries(
+    Object.entries(req.body).filter(([campo]) => CAMPOS_EDITABLES.has(campo))
+  );
+  const datos = { ...existente, ...limpiar(bodyFiltrado), cupos: Number(req.body?.cupos ?? existente.cupos) };
   validar(datos);
   const oferta = await dbOfertas.actualizar(req.params.id, { ...datos, actualizadoEn: new Date().toISOString() });
   res.json({ ok: true, oferta });

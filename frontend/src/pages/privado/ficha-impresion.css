@@ -119,6 +119,31 @@
   text-align: center;
 }
 
+.ficha-trabajo-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 1.5rem;
+  margin-top: 1.75rem;
+  align-items: start;
+}
+
+.ficha-trabajo-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.ficha-grid-compacto {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+@media (max-width: 900px) {
+  .ficha-trabajo-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 640px) {
   .pagina-ficha,
   .pagina-documentos {
@@ -135,6 +160,10 @@
 }
 
 @media print {
+  .ficha-trabajo-grid {
+    grid-template-columns: 1fr !important;
+  }
+
   .menu-lateral,
   .menu-overlay,
   .barra-privada-movil,

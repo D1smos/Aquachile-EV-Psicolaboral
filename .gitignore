@@ -5,6 +5,8 @@ node_modules/
 .env
 .env.local
 .env.*.local
+aquachile-*.json
+*-credentials.json
 
 # Cargas de archivos (CVs y antecedentes)
 backend/uploads/*

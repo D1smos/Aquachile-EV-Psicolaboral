@@ -30,6 +30,10 @@ export const TIPOS_DOCUMENTO = Object.freeze({
   PRUEBA: 'prueba',
 });
 
+export const EXTENSIONES_PERMITIDAS = new Set(['.pdf', '.doc', '.docx']);
+export const EXTENSIONES_ANTECEDENTES = new Set(['.pdf', '.doc', '.docx', '.xlsx']);
+export const MIME_PERMITIDOS = new Set(['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']);
+export const MIME_ANTECEDENTES = new Set(['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
 export const ESTADOS_TEXTO = Object.freeze({
   OK: 'ok',
   SIN_TEXTO: 'sin_texto',

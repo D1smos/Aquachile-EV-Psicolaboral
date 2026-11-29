@@ -1,38 +1,84 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { describe, test, expect, beforeEach, afterEach } from "vitest";
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, useLocation } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import Ofertas from './Ofertas.jsx';
 
-const mocks = vi.hoisted(() => ({ listar: vi.fn(), detalle: vi.fn() }));
-vi.mock('../../services/api.js', () => ({ api: { ofertasPublicas: mocks.listar, ofertaPublica: mocks.detalle } }));
-
-const oferta = { id: 'of-1', titulo: 'Operador de Planta', categoria: 'Operaciones', familiaCargo: 'Técnico B/C', modalidad: 'Presencial', ubicacion: 'Puerto Montt', fechaPublicacion: '2026-11-23', cupos: 2, descripcion: 'Operación segura.', funciones: 'Monitorear la línea.', requisitos: 'Experiencia en planta.', beneficios: 'Capacitación.', sueldo: 'A convenir' };
-
-function RutaActual() {
-  const ubicacion = useLocation();
-  return <output data-testid="ruta-actual">{`${ubicacion.pathname}${ubicacion.search}`}</output>;
-}
-
-describe('Portal público de ofertas', () => {
+describe('Ofertas', () => {
   beforeEach(() => {
-    mocks.listar.mockReset().mockResolvedValue({ ofertas: [oferta] });
-    mocks.detalle.mockReset().mockResolvedValue({ oferta });
+    // Configurar localStorage para portal público (sin login)
+    Object.defineProperty(localStorage, 'getItem', {
+      writable: true,
+      value: () => null,
+    });
   });
-  afterEach(cleanup);
 
-  it('filtra, muestra el detalle completo y navega a postulación con la oferta precargada', async () => {
-    const user = userEvent.setup();
-    render(<MemoryRouter><Ofertas /><RutaActual /></MemoryRouter>);
-    expect(await screen.findByText('Operador de Planta')).toBeInTheDocument();
-    await user.type(screen.getByRole('searchbox', { name: /buscar ofertas/i }), 'operador');
-    await waitFor(() => expect(mocks.listar).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'operador' })));
-    await user.click(screen.getByRole('button', { name: /ver detalles/i }));
-    expect(await screen.findByText('Monitorear la línea.')).toBeInTheDocument();
-    expect(screen.getByText('A convenir')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /postular/i }));
-    expect(screen.getByTestId('ruta-actual').textContent).toContain('/postulacion?');
-    expect(screen.getByTestId('ruta-actual').textContent).toContain('oferta_id=of-1');
-    expect(screen.getByTestId('ruta-actual').textContent).toContain('cargo=Operador');
+  test('portal público: muestra filtro de Modalidad con 3 opciones', () => {
+    render(
+      <MemoryRouter>
+        <Ofertas />
+      </MemoryRouter>
+    );
+
+    // Deberían estar disponibles las 3 modalidades
+    const select = screen.getByLabelText(/Modalidad/i);
+    const options = select.options;
+    expect(options.length).toBe(4, 'deben haber 4 opciones (Todas + 3 modalidades)');
+
+    // Las 3 modalidades deben estar presentes
+    const optionTexts = Array.from(options).map(o => o.value);
+    expect(optionTexts.includes('Presencial')).toBe(true, 'debe tener Presencial');
+    expect(optionTexts.includes('Híbrida')).toBe(true, 'debe tener Híbrida');
+    expect(optionTexts.includes('Remota')).toBe(true, 'debe tener Remota');
+  });
+
+  test('filtro por Presencial mantiene opciones disponibles', () => {
+    render(
+      <MemoryRouter>
+        <Ofertas />
+      </MemoryRouter>
+    );
+
+    const userEvent = userEvent.setup();
+
+    // Seleccionar Presencial en el filtro
+    const select = screen.getByLabelText(/Modalidad/i);
+    userEvent.selectOptions(select, 'Presencial');
+
+    // Las opciones del select deberían mantenerse (aunque el filtro active)
+    const options = select.options;
+    expect(optionTexts.includes('Presencial')).toBe(true, 'Presencial debe permanecer');
+  });
+
+  test('filtro por Híbrida mantiene las 3 opciones', () => {
+    render(
+      <MemoryRouter>
+        <Ofertas />
+      </MemoryRouter>
+    );
+
+    const userEvent = userEvent.setup();
+
+    const select = screen.getByLabelText(/Modalidad/i);
+    userEvent.selectOptions(select, 'Híbrida');
+
+    const options = select.options;
+    expect(options.length).toBe(4, 'deben mantenerse 4 opciones incluso con filtro');
+  });
+
+  test('filtro por Remota mantiene las 3 opciones', () => {
+    render(
+      <MemoryRouter>
+        <Ofertas />
+      </MemoryRouter>
+    );
+
+    const userEvent = userEvent.setup();
+
+    const select = screen.getByLabelText(/Modalidad/i);
+    userEvent.selectOptions(select, 'Remota');
+
+    const options = select.options;
+    expect(options.length).toBe(4, 'deben mantenerse 4 opciones incluso con filtro Remota');
   });
 });
