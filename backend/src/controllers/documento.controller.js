@@ -30,7 +30,7 @@ export const subirDocumento = envolver(async (req, res) => {
   }
 
   const candidato = await obtenerCandidato(req.params.id);
-  const resultado = await guardarDocumento({ candidatoId: candidato.id, tipo, archivo });
+  const resultado = await guardarDocumento({ candidatoId: candidato.id, tipo, archivo, candidatoNombre: candidato.nombre });
   res.status(201).json({
     ok: true,
     mensaje: 'Documento cargado y texto extraído',

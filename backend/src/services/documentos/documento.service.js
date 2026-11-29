@@ -46,7 +46,18 @@ const limpiarTemporal = async (archivo) => {
   }
 };
 
-export const prepararArchivo = async (tipo, archivo, candidatoId, subidos = []) => {
+export const normalizarNombreCarpeta = (valor) => {
+  const normalizado = String(valor ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 48);
+  return normalizado || 'postulante';
+};
+
+export const prepararArchivo = async (tipo, archivo, candidatoId, subidos = [], candidatoNombre = '') => {
   const buffer = archivo.buffer ?? (await readFile(archivo.path));
   const extension = extensionDe(archivo);
   await validarFirma(buffer, extension);
@@ -67,7 +78,8 @@ export const prepararArchivo = async (tipo, archivo, candidatoId, subidos = []) 
       bucket: existente.bucket ?? null,
     };
   } else {
-    const key = `documentos/${tipo}/${hash}${extension}`;
+    const carpeta = `postulantes/${normalizarNombreCarpeta(candidatoNombre)}_${candidatoId}`;
+    const key = `${carpeta}/${tipo}/${hash}${extension}`;
     ubicacion = await almacenamiento.guardar({ key, buffer, mimetype });
     subidos.push(ubicacion.key);
   }
@@ -110,9 +122,9 @@ export const resumenDocumento = (documento) => {
   return resto;
 };
 
-export const guardarDocumento = async ({ candidatoId, tipo, archivo }) => {
+export const guardarDocumento = async ({ candidatoId, tipo, archivo, candidatoNombre = '' }) => {
   const subidos = [];
-  const preparado = await prepararArchivo(tipo, archivo, candidatoId, subidos);
+  const preparado = await prepararArchivo(tipo, archivo, candidatoId, subidos, candidatoNombre);
   try {
     await dbArchivos.insertar(candidatoId, preparado.archivo);
     const documento = await procesarDocumento(preparado.archivo, preparado.buffer);

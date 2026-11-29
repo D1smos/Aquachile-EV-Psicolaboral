@@ -1,9 +1,72 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import * as pg from 'pg';
 import * as postgresModule from '../../src/config/postgres.js';
 
+// Clase Pool falsa para pruebas (simula conexiones exitosas)
+class PoolPruebas {
+  query = async (query, values) => {
+    const q = query.trim().toUpperCase();
+    
+    // COUNT queries
+    if (q.includes('SELECT COUNT(*) AS total FROM USUARIOS')) {
+      return { rows: [{ total: '42' }], rowCount: 1 };
+    }
+    if (q.includes('SELECT COUNT(*) AS total FROM CANDIDATOS')) {
+      return { rows: [{ total: '0' }], rowCount: 1 };
+    }
+    if (q.includes('SELECT COUNT(*) AS total OFERTAS')) {
+      return { rows: [{ total: '5' }], rowCount: 1 };
+    }
+    if (q.includes('SELECT COUNT(*) AS total ENTREVISTAS')) {
+      return { rows: [{ total: '3' }], rowCount: 1 };
+    }
+    if (q.includes('SELECT COUNT(*) AS total ARCHIVO')) {
+      return { rows: [{ total: '1' }], rowCount: 1 };
+    }
+    if (q.includes('SELECT COUNT(*) AS total HISTORIAL_ETAPAS')) {
+      return { rows: [{ total: '1' }], rowCount: 1 };
+    }
+    
+    // SELECT * FROM USUARIOS
+    if (q.includes('SELECT * FROM USUARIOS') && q.includes('WHERE EMAIL')) {
+      return { rows: [{ id: '1', email: 'test@test.com' }], rowCount: 1 };
+    }
+    
+    // SELECT * FROM CANDIDATOS
+    if (q.includes('SELECT * FROM CANDIDATOS') && q.includes('WHERE RUT')) {
+      return { rows: [{ id: '1', folio: 'AQ-2024-001' }], rowCount: 1 };
+    }
+    
+    // SELECT * OFERTAS
+    if (q.includes('SELECT * OFERTAS')) {
+      return { rows: [{ id: '1', titulo: 'Test Offer' }], rowCount: 1 };
+    }
+    
+    // SELECT * FROM Entrevistas
+    if (q.includes('SELECT * FROM ENTREVISTAS') && q.includes('WHERE CandidatoId')) {
+      return { rows: [{ id: '1', candidatoId: '1', titulo: 'Test Interview' }], rowCount: 1 };
+    }
+    
+    // SELECT * FROM Historial_Etapas
+    if (q.includes('SELECT * FROM HISTORIAL_ETAPAS') && q.includes('WHERE CandidatoId')) {
+      return { rows: [{ id: '1', candidatoId: '1', etapaAnterior: 'postulante', etapaNueva: 'seleccionado' }], rowCount: 1 };
+    }
+    
+    // SELECT * FROM Archivo
+    if (q.includes('SELECT * FROM ARCHIVO') && q.includes('WHERE NombreOriginal')) {
+      return { rows: [{ id: '1', nombreOriginal: 'test.pdf' }], rowCount: 1 };
+    }
+    
+    // Default: return empty result
+    return { rows: [], rowCount: 0 };
+  };
+}
+
+// Setear Pool de prueba global antes de importar módulos que usan obtenerPool
+globalThis.poolMock = PoolPruebas;
+
 test('dbUsuarios.contar cuenta usuarios', async () => {
-  // Acceder a dbUsuarios a través del módulo
   const count = await postgresModule.dbUsuarios.contar();
   assert.ok(typeof count === 'number');
   assert.ok(count >= 0);

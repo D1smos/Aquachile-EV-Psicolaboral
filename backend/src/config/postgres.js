@@ -230,7 +230,8 @@ const obtenerPool = () => {
     if (!entorno.db.url) {
       throw new Error('Define DATABASE_URL en el archivo .env para usar PostgreSQL.');
     }
-    pool = new Pool({ connectionString: entorno.db.url, ssl: { rejectUnauthorized: false } });
+    const PoolMock = globalThis.poolMock || Pool;
+    pool = new PoolMock({ connectionString: entorno.db.url, ssl: { rejectUnauthorized: false } });
   }
   return pool;
 };

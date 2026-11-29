@@ -44,7 +44,7 @@ export const crearPostulacion = async (datos, archivos, responsable = 'postulaci
   try {
     const cv = archivos?.cv?.[0];
     if (cv) {
-      const preparado = await prepararArchivo(TIPOS_ARCHIVO.CV, cv, id, subidos);
+      const preparado = await prepararArchivo(TIPOS_ARCHIVO.CV, cv, id, subidos, datos.nombre);
       listaArchivos.push(preparado.archivo);
       buffers.set(preparado.archivo.id, preparado.buffer);
     }
@@ -54,6 +54,7 @@ export const crearPostulacion = async (datos, archivos, responsable = 'postulaci
         antecedente,
         id,
         subidos,
+        datos.nombre,
       );
       listaArchivos.push(preparado.archivo);
       buffers.set(preparado.archivo.id, preparado.buffer);

@@ -6,9 +6,9 @@ import { analizar, listar, revisar } from '../controllers/analisis.controller.js
 
 export const rutasAnalisis = Router({ mergeParams: true });
 
-rutasAnalisis.get('/', listar);
-rutasAnalisis.post('/', requiereRol(ROL_EVALUADOR), limitadorIA, analizar);
-rutasAnalisis.patch('/:analisisId/revision', requiereRol(ROL_EVALUADOR), revisar);
+rutasAnalisis.get('/', requiereAutenticacion, listar);
+rutasAnalisis.post('/', requiereAutenticacion, requiereRol(ROL_EVALUADOR), limitadorIA, analizar);
+rutasAnalisis.patch('/:analisisId/revision', requiereAutenticacion, requiereRol(ROL_EVALUADOR), revisar);
 
 export const rutasAnalisisGlobal = Router();
 
