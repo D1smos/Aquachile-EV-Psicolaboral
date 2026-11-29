@@ -43,12 +43,15 @@ const RUTS = {
   6: '16.666.666-k',
 };
 
-const crearCandidato = async (indice) =>
-  crearPostulacion(
+const crearCandidato = async (indice) => {
+  const sufijo = Math.random().toString(36).substring(2, 6).toUpperCase();
+  const rut = RUTS[indice] + (RUTS[indice].includes('-') ? '-' : '') + Math.floor(Math.random() * 900 + 100);
+  const correo = `agenda${indice}-${sufijo}@prueba.cl`;
+  return crearPostulacion(
     {
       nombre: `Candidato Agenda ${indice}`,
-      rut: RUTS[indice],
-      correo: `agenda${indice}@prueba.cl`,
+      rut,
+      correo,
       telefono: '955112233',
       familiaCargo: 'Técnico B/C',
       cargo: 'Monitor Producción',
@@ -61,6 +64,7 @@ const crearCandidato = async (indice) =>
     null,
     'prueba agenda',
   );
+};
 
 test('crea la entrevista local con título por defecto y duración de una hora', async () => {
   const candidato = await crearCandidato(2);
