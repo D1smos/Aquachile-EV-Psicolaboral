@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useIdioma } from '../../context/IdiomaContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { validarCredenciales } from '../../utils/validaciones.js';
 
@@ -19,6 +20,7 @@ const CUENTAS_DEMO = [
 
 export default function Login() {
   const { iniciarSesion, autenticado } = useAuth();
+  const { t, traducirRol, traducirMensajeValidacion } = useIdioma();
   const { mostrarToast } = useToast();
   const navigate = useNavigate();
   const ubicacion = useLocation();
@@ -40,7 +42,7 @@ export default function Login() {
     setCredenciales({ email: cuenta.email, password: cuenta.password });
     setErrores({});
     setErrorServidor(null);
-    mostrarToast(`Cuenta de ${cuenta.rol.toLowerCase()} cargada`, 'info');
+    mostrarToast(t('login.cuentaCargada', { rol: traducirRol(cuenta.rol).toLowerCase() }), 'info');
   };
 
   const enviar = async (evento) => {
@@ -56,7 +58,7 @@ export default function Login() {
     setEnviando(true);
     try {
       const usuario = await iniciarSesion(credenciales);
-      mostrarToast(`Bienvenido/a ${usuario.nombre}`, 'exito');
+      mostrarToast(t('login.bienvenido', { nombre: usuario.nombre }), 'exito');
       navigate(destino, { replace: true });
     } catch (error) {
       setErrorServidor(error.message);
@@ -74,24 +76,18 @@ export default function Login() {
     <div className="pagina-login">
       <aside className="login-marca">
         <div className="login-marca-contenido">
-          <span className="hero-etiqueta">Área restringida</span>
-          <h1>Evaluaciones psicolaborales</h1>
-          <p>
-            Accede al panel de seguimiento de postulantes, métricas del proceso y registro de
-            evaluaciones de AquaChile.
-          </p>
+          <span className="hero-etiqueta">{t('login.etiqueta')}</span>
+          <h1>{t('login.titulo')}</h1>
+          <p>{t('login.bajada')}</p>
           <ul className="login-beneficios">
             <li>
-              <i className="bi bi-check2-circle" aria-hidden="true" /> Seguimiento por estado del
-              proceso
+              <i className="bi bi-check2-circle" aria-hidden="true" /> {t('login.b1')}
             </li>
             <li>
-              <i className="bi bi-check2-circle" aria-hidden="true" /> Cuestionario psicolaboral
-              estandarizado
+              <i className="bi bi-check2-circle" aria-hidden="true" /> {t('login.b2')}
             </li>
             <li>
-              <i className="bi bi-check2-circle" aria-hidden="true" /> Métricas del proceso de
-              selección
+              <i className="bi bi-check2-circle" aria-hidden="true" /> {t('login.b3')}
             </li>
           </ul>
         </div>
@@ -99,9 +95,9 @@ export default function Login() {
 
       <section className="login-formulario">
         <form className="tarjeta-login" onSubmit={enviar} noValidate>
-          <span className="login-eyebrow">Inicio de sesión</span>
-          <h2>Ingresa a tu panel</h2>
-          <p className="login-ayuda">Evaluadores y analistas de reclutamiento.</p>
+          <span className="login-eyebrow">{t('login.eyebrow')}</span>
+          <h2>{t('login.titulo2')}</h2>
+          <p className="login-ayuda">{t('login.ayuda')}</p>
 
           {errorServidor && (
             <div className="alerta alerta-error" role="alert">
@@ -111,7 +107,7 @@ export default function Login() {
 
           <div className={`campo-formulario ${errores.email ? 'campo-con-error' : ''}`}>
             <label className="etiqueta-campo" htmlFor="email">
-              Correo electrónico
+              {t('login.correo')}
             </label>
             <div className="campo-con-icono">
               <i className="bi bi-envelope" aria-hidden="true" />
@@ -128,12 +124,12 @@ export default function Login() {
                 aria-invalid={Boolean(errores.email)}
               />
             </div>
-            {errores.email && <small className="error-campo">{errores.email}</small>}
+            {errores.email && <small className="error-campo">{traducirMensajeValidacion(errores.email)}</small>}
           </div>
 
           <div className={`campo-formulario ${errores.password ? 'campo-con-error' : ''}`}>
             <label className="etiqueta-campo" htmlFor="password">
-              Contraseña
+              {t('login.password')}
             </label>
             <div className="campo-con-icono">
               <i className="bi bi-lock" aria-hidden="true" />
@@ -152,54 +148,60 @@ export default function Login() {
               <button
                 type="button"
                 className="boton-ojo"
-                aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                aria-label={verPassword ? t('login.ocultar') : t('login.mostrar')}
                 onClick={() => setVerPassword((visible) => !visible)}
               >
                 <i className={`bi ${verPassword ? 'bi-eye-slash' : 'bi-eye'}`} aria-hidden="true" />
               </button>
             </div>
-            {errores.password && <small className="error-campo">{errores.password}</small>}
+            {errores.password && <small className="error-campo">{traducirMensajeValidacion(errores.password)}</small>}
           </div>
 
           <button type="submit" className="boton boton-primario boton-lg w-100" disabled={enviando}>
             {enviando ? (
               <>
-                <span className="spinner-border spinner-border-sm" aria-hidden="true" /> Verificando…
+                <span className="spinner-border spinner-border-sm" aria-hidden="true" />{' '}
+                {t('login.verificando')}
               </>
             ) : (
-              'Iniciar sesión'
+              t('login.entrar')
             )}
           </button>
 
           <Link className="enlace-volver" to="/postulacion">
-            <i className="bi bi-arrow-left" aria-hidden="true" /> Volver a la postulación
+            <i className="bi bi-arrow-left" aria-hidden="true" /> {t('login.volver')}
           </Link>
 
           <div className="login-demo" role="group" aria-labelledby="login-demo-titulo">
             <div className="login-demo-cabecera">
               <span className="login-demo-titulo" id="login-demo-titulo">
-                Cuentas de demostración
+                {t('login.demo')}
               </span>
-              <span className="login-demo-nota">Selecciona una para completar el acceso</span>
+              <span className="login-demo-nota">{t('login.demoNota')}</span>
             </div>
             <ul className="login-demo-lista">
-              {CUENTAS_DEMO.map((cuenta) => (
-                <li key={cuenta.email} className="login-demo-cuenta">
-                  <div className="login-demo-datos">
-                    <span className="login-demo-rol">{cuenta.rol}</span>
-                    <span className="login-demo-credenciales">{cuenta.email}</span>
-                    <span className="login-demo-credenciales">Contraseña: {cuenta.password}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="login-demo-usar"
-                    onClick={() => usarCuenta(cuenta)}
-                    aria-label={`Usar cuenta de ${cuenta.rol.toLowerCase()}`}
-                  >
-                    Usar
-                  </button>
-                </li>
-              ))}
+              {CUENTAS_DEMO.map((cuenta) => {
+                const rol = traducirRol(cuenta.rol);
+                return (
+                  <li key={cuenta.email} className="login-demo-cuenta">
+                    <div className="login-demo-datos">
+                      <span className="login-demo-rol">{rol}</span>
+                      <span className="login-demo-credenciales">{cuenta.email}</span>
+                      <span className="login-demo-credenciales">
+                        {t('login.demoPassword', { password: cuenta.password })}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="login-demo-usar"
+                      onClick={() => usarCuenta(cuenta)}
+                      aria-label={t('login.usarCuenta', { rol: rol.toLowerCase() })}
+                    >
+                      {t('login.usar')}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </form>

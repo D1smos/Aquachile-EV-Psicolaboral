@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '../context/ToastContext.jsx';
+import { useIdioma } from '../context/IdiomaContext.jsx';
 import {
   obtenerTextoDocumento,
   reprocesarDocumento,
@@ -7,19 +8,6 @@ import {
 } from '../services/analisisIA.js';
 import { formatearFecha } from '../utils/evaluacionUtils.js';
 import ModalTextoDocumento from './ModalTextoDocumento.jsx';
-
-const ETIQUETA_TIPO = {
-  cv: 'Currículum',
-  antecedentes: 'Antecedentes',
-  informe: 'Informe',
-};
-
-const ETIQUETA_ESTADO = {
-  ok: 'Texto extraído',
-  sin_texto: 'Sin texto útil',
-  error: 'Error de extracción',
-  no_soportado: 'No soportado',
-};
 
 const CLASE_ESTADO = {
   ok: 'text-bg-success',
@@ -49,6 +37,7 @@ export default function DocumentosCandidato({
   onAbrirArchivo,
 }) {
   const { mostrarToast } = useToast();
+  const { t } = useIdioma();
   const [metadatos, setMetadatos] = useState({});
   const [tipo, setTipo] = useState('cv');
   const [archivoSeleccionado, setArchivoSeleccionado] = useState(null);
@@ -90,7 +79,7 @@ export default function DocumentosCandidato({
   const subir = async (evento) => {
     evento.preventDefault();
     if (!archivoSeleccionado) {
-      mostrarToast('Selecciona un documento para cargar.', 'advertencia');
+      mostrarToast(t('documentos.toastSelecciona'), 'advertencia');
       return;
     }
     const datos = new FormData();
@@ -99,7 +88,7 @@ export default function DocumentosCandidato({
     setSubiendo(true);
     try {
       await subirDocumentoCandidato(candidato.id, datos);
-      mostrarToast('Documento cargado y procesado.', 'exito');
+      mostrarToast(t('documentos.toastCargado'), 'exito');
       setArchivoSeleccionado(null);
       if (entradaRef.current) {
         entradaRef.current.value = '';
@@ -118,7 +107,7 @@ export default function DocumentosCandidato({
       await reprocesarDocumento(candidato.id, archivo.id);
       await cargarMetadatos();
       await onActualizado?.();
-      mostrarToast('Documento reprocesado.', 'exito');
+      mostrarToast(t('documentos.toastReprocesado'), 'exito');
     } catch (capturado) {
       mostrarToast(capturado.message, 'error');
     } finally {
@@ -127,15 +116,15 @@ export default function DocumentosCandidato({
   };
 
   return (
-    <section className="ficha-seccion" aria-label="Documentos del candidato">
-      <h2>Documentos</h2>
+    <section className="ficha-seccion" aria-label={t('documentos.titulo')}>
+      <h2>{t('documentos.titulo')}</h2>
 
       {puedeEvaluar && (
         <form className="documento-subida no-imprimir" onSubmit={subir}>
           <div className="documento-subida-campos">
             <div className="campo-filtro">
               <label className="etiqueta-campo" htmlFor="documento-archivo">
-                Nuevo documento
+                {t('documentos.nuevo')}
               </label>
               <input
                 ref={entradaRef}
@@ -148,7 +137,7 @@ export default function DocumentosCandidato({
             </div>
             <div className="campo-filtro">
               <label className="etiqueta-campo" htmlFor="documento-tipo">
-                Tipo
+                {t('documentos.tipo')}
               </label>
               <select
                 id="documento-tipo"
@@ -156,20 +145,20 @@ export default function DocumentosCandidato({
                 value={tipo}
                 onChange={(evento) => setTipo(evento.target.value)}
               >
-                <option value="cv">Currículum</option>
-                <option value="antecedentes">Antecedentes</option>
-                <option value="informe">Informe</option>
+                <option value="cv">{t('documentos.curriculum')}</option>
+                <option value="antecedentes">{t('documentos.antecedentes')}</option>
+                <option value="informe">{t('documentos.informe')}</option>
               </select>
             </div>
             <div className="campo-filtro campo-accion">
               <button type="submit" className="boton boton-primario w-100" disabled={subiendo}>
                 {subiendo ? (
                   <>
-                    <span className="spinner-border spinner-border-sm" aria-hidden="true" /> Subiendo…
+                    <span className="spinner-border spinner-border-sm" aria-hidden="true" /> {t('documentos.subiendo')}
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-cloud-arrow-up" aria-hidden="true" /> Cargar documento
+                    <i className="bi bi-cloud-arrow-up" aria-hidden="true" /> {t('documentos.cargar')}
                   </>
                 )}
               </button>
@@ -179,19 +168,19 @@ export default function DocumentosCandidato({
       )}
 
       {archivos.length === 0 ? (
-        <p className="ficha-vacio">Sin documentos adjuntos.</p>
+        <p className="ficha-vacio">{t('documentos.sinAdjuntos')}</p>
       ) : (
         <div className="tabla-contenedor">
           <table className="tabla-aqua">
             <thead>
               <tr>
-                <th scope="col">Documento</th>
-                <th scope="col">Tipo</th>
-                <th scope="col" className="oculto-movil">Extracción</th>
-                <th scope="col" className="oculto-movil">Experiencia</th>
-                <th scope="col" className="oculto-movil">Tamaño</th>
-                <th scope="col" className="oculto-movil">Cargado</th>
-                <th scope="col" className="text-end no-imprimir">Acciones</th>
+                <th scope="col">{t('documentos.documento')}</th>
+                <th scope="col">{t('documentos.tipo')}</th>
+                <th scope="col" className="oculto-movil">{t('documentos.extraccion')}</th>
+                <th scope="col" className="oculto-movil">{t('documentos.experiencia')}</th>
+                <th scope="col" className="oculto-movil">{t('documentos.tamano')}</th>
+                <th scope="col" className="oculto-movil">{t('documentos.cargado')}</th>
+                <th scope="col" className="text-end no-imprimir">{t('documentos.acciones')}</th>
               </tr>
             </thead>
             <tbody>
@@ -203,18 +192,18 @@ export default function DocumentosCandidato({
                     <td>
                       <strong>{archivo.nombreOriginal}</strong>
                     </td>
-                    <td>{ETIQUETA_TIPO[archivo.tipo] ?? archivo.tipo}</td>
+                    <td>{archivo.tipo === 'cv' ? t('documentos.curriculum') : archivo.tipo === 'antecedentes' ? t('documentos.antecedentes') : t('documentos.informe')}</td>
                     <td className="oculto-movil">
                       {estado ? (
                         <span className={`badge rounded-pill ${CLASE_ESTADO[estado] ?? 'text-bg-secondary'}`}>
-                          {ETIQUETA_ESTADO[estado] ?? estado}
+                          {t(({ ok: 'documentos.textoExtraido', sin_texto: 'documentos.sinTextoUtil', error: 'documentos.errorExtraccion', no_soportado: 'documentos.noSoportadoCorto' })[estado] ?? 'documentos.noSoportadoCorto')}
                         </span>
                       ) : (
-                        <span className="text-muted">Leyendo…</span>
+                        <span className="text-muted">{t('documentos.leyendo')}</span>
                       )}
                     </td>
                     <td className="oculto-movil">
-                      {meta?.anosExperiencia !== undefined ? `${meta.anosExperiencia} años` : '—'}
+                      {meta?.anosExperiencia !== undefined ? t('comun.anos', { n: meta.anosExperiencia }) : '—'}
                     </td>
                     <td className="oculto-movil">{formatearTamano(archivo.tamano)}</td>
                     <td className="oculto-movil">{formatearFecha(archivo.creadoEn)}</td>
@@ -225,7 +214,7 @@ export default function DocumentosCandidato({
                           className="boton boton-secundario boton-sm"
                           onClick={() => setArchivoTexto(archivo)}
                         >
-                          <i className="bi bi-file-text" aria-hidden="true" /> Texto
+                          <i className="bi bi-file-text" aria-hidden="true" /> {t('documentos.texto')}
                         </button>
                         {onAbrirArchivo && (
                           <>
@@ -234,14 +223,14 @@ export default function DocumentosCandidato({
                               className="boton boton-secundario boton-sm"
                               onClick={() => onAbrirArchivo(archivo, 'preview')}
                             >
-                              <i className="bi bi-eye" aria-hidden="true" /> Ver
+                              <i className="bi bi-eye" aria-hidden="true" /> {t('documentos.ver')}
                             </button>
                             <button
                               type="button"
                               className="boton boton-secundario boton-sm"
                               onClick={() => onAbrirArchivo(archivo, 'download')}
                             >
-                              <i className="bi bi-download" aria-hidden="true" /> Descargar
+                              <i className="bi bi-download" aria-hidden="true" /> {t('documentos.descargar')}
                             </button>
                           </>
                         )}
@@ -254,11 +243,11 @@ export default function DocumentosCandidato({
                           >
                             {reprocesandoId === archivo.id ? (
                               <>
-                                <span className="spinner-border spinner-border-sm" aria-hidden="true" /> Procesando…
+                                <span className="spinner-border spinner-border-sm" aria-hidden="true" /> {t('documentos.procesando')}
                               </>
                             ) : (
                               <>
-                                <i className="bi bi-arrow-repeat" aria-hidden="true" /> Reprocesar
+                                <i className="bi bi-arrow-repeat" aria-hidden="true" /> {t('documentos.reprocesar')}
                               </>
                             )}
                           </button>
@@ -275,7 +264,7 @@ export default function DocumentosCandidato({
 
       {archivos.some((archivo) => (metadatos[archivo.id]?.palabrasClave ?? []).length > 0) && (
         <div className="documento-palabras-clave">
-          <small>Palabras clave detectadas en los documentos</small>
+          <small>{t('documentos.palabras')}</small>
           <div className="analisis-ia-chips">
             {archivos.flatMap((archivo) =>
               (metadatos[archivo.id]?.palabrasClave ?? []).map((palabra) => (

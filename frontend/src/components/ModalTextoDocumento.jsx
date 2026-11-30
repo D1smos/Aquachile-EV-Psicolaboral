@@ -3,13 +3,7 @@ import {
   obtenerTextoDocumento,
   reprocesarDocumento,
 } from '../services/analisisIA.js';
-
-const ETIQUETAS_ESTADO = {
-  ok: 'Texto extraído',
-  sin_texto: 'Sin texto útil',
-  error: 'Error de extracción',
-  no_soportado: 'Formato no soportado',
-};
+import { useIdioma } from '../context/IdiomaContext.jsx';
 
 export default function ModalTextoDocumento({
   candidatoId,
@@ -18,6 +12,7 @@ export default function ModalTextoDocumento({
   onCerrar,
   onReprocesado,
 }) {
+  const { t } = useIdioma();
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [reprocesando, setReprocesando] = useState(false);
@@ -74,16 +69,16 @@ export default function ModalTextoDocumento({
         className="modal-panel modal-texto-documento"
         role="dialog"
         aria-modal="true"
-        aria-label={`Texto extraído de ${archivo.nombreOriginal}`}
+         aria-label={t('documentos.textoDe', { archivo: archivo.nombreOriginal })}
         onMouseDown={(evento) => evento.stopPropagation()}
       >
         <header className="modal-cabecera">
           <div>
-            <span className="modal-eyebrow">Texto extraído</span>
+            <span className="modal-eyebrow">{t('documentos.textoExtraido')}</span>
             <h3 className="modal-titulo">{archivo.nombreOriginal}</h3>
             <p className="modal-subtitulo">{archivo.tipo}</p>
           </div>
-          <button type="button" className="boton-icono" aria-label="Cerrar texto extraído" onClick={onCerrar}>
+          <button type="button" className="boton-icono" aria-label={t('documentos.cerrarTexto')} onClick={onCerrar}>
             <i className="bi bi-x-lg" aria-hidden="true" />
           </button>
         </header>
@@ -92,7 +87,7 @@ export default function ModalTextoDocumento({
           {cargando && (
             <div className="analisis-ia-estado-carga" role="status" aria-live="polite">
               <span className="spinner-border spinner-border-sm" aria-hidden="true" />
-              <span>Cargando texto extraído…</span>
+              <span>{t('documentos.cargandoTexto')}</span>
             </div>
           )}
 
@@ -100,7 +95,7 @@ export default function ModalTextoDocumento({
             <div className="alert alert-danger" role="alert">
               <i className="bi bi-exclamation-triangle" aria-hidden="true" /> {error}
               <button type="button" className="boton boton-secundario boton-sm ms-2" onClick={cargar}>
-                Reintentar
+                {t('comun.reintentar')}
               </button>
             </div>
           )}
@@ -109,13 +104,13 @@ export default function ModalTextoDocumento({
             <>
               <div className="documento-texto-meta">
                 <span className={`badge rounded-pill ${datos.estado === 'ok' ? 'text-bg-success' : 'text-bg-warning'}`}>
-                  {ETIQUETAS_ESTADO[datos.estado] ?? datos.estado}
+                  {t(({ ok: 'documentos.textoExtraido', sin_texto: 'documentos.sinTextoUtil', error: 'documentos.errorExtraccion', no_soportado: 'documentos.noSoportado' })[datos.estado] ?? 'documentos.noSoportado')}
                 </span>
                 <span>
-                  <i className="bi bi-briefcase" aria-hidden="true" /> {datos.anosExperiencia ?? 0} años detectados
+                  <i className="bi bi-briefcase" aria-hidden="true" /> {t('documentos.anosDetectados', { n: datos.anosExperiencia ?? 0 })}
                 </span>
                 <span>
-                  <i className="bi bi-file-text" aria-hidden="true" /> {datos.caracteres ?? 0} caracteres
+                  <i className="bi bi-file-text" aria-hidden="true" /> {t('documentos.caracteres', { n: datos.caracteres ?? 0 })}
                 </span>
               </div>
               {datos.palabrasClave?.length > 0 && (
@@ -130,7 +125,7 @@ export default function ModalTextoDocumento({
               {datos.texto ? (
                 <pre className="documento-texto-contenido">{datos.texto}</pre>
               ) : (
-                <p className="analisis-ia-vacio">{datos.error ?? 'No se pudo extraer texto de este documento.'}</p>
+                <p className="analisis-ia-vacio">{datos.error ?? t('documentos.noTexto')}</p>
               )}
             </>
           )}
@@ -138,7 +133,7 @@ export default function ModalTextoDocumento({
 
         <footer className="modal-pie">
           <button type="button" className="boton boton-secundario" onClick={onCerrar}>
-            Cerrar
+            {t('comun.cerrar')}
           </button>
           {puedeEvaluar && (
             <button
@@ -149,11 +144,11 @@ export default function ModalTextoDocumento({
             >
               {reprocesando ? (
                 <>
-                  <span className="spinner-border spinner-border-sm" aria-hidden="true" /> Reprocesando…
+                  <span className="spinner-border spinner-border-sm" aria-hidden="true" /> {t('documentos.reprocesando')}
                 </>
               ) : (
                 <>
-                  <i className="bi bi-arrow-repeat" aria-hidden="true" /> Reprocesar texto
+                  <i className="bi bi-arrow-repeat" aria-hidden="true" /> {t('documentos.reprocesarTexto')}
                 </>
               )}
             </button>

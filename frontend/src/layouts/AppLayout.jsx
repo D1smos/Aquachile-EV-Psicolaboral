@@ -4,6 +4,7 @@ import Navbar from '../components/Navbar.jsx';
 import Footer from '../components/Footer.jsx';
 import Sidebar from '../components/Sidebar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useIdioma } from '../context/IdiomaContext.jsx';
 import './AppLayout.css';
 
 const claseTemaRol = (rol) => {
@@ -19,6 +20,7 @@ const claseTemaRol = (rol) => {
 export default function AppLayout() {
   const { pathname } = useLocation();
   const { usuario } = useAuth();
+  const { t } = useIdioma();
   const privada =
     pathname.startsWith('/dashboard') ||
     pathname.startsWith('/documentos') ||
@@ -69,7 +71,7 @@ export default function AppLayout() {
           <button
             type="button"
             className="menu-overlay"
-            aria-label="Cerrar menú"
+            aria-label={t('nav.cerrarMenu')}
             onClick={() => setMenuAbierto(false)}
           />
         )}
@@ -79,14 +81,14 @@ export default function AppLayout() {
             <button
               type="button"
               className="boton-menu-privado"
-              aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
+              aria-label={menuAbierto ? t('nav.cerrarMenu') : t('nav.abrirMenu')}
               aria-controls="menu-lateral"
               aria-expanded={menuAbierto}
               onClick={() => setMenuAbierto((abierto) => !abierto)}
             >
               <i className={`bi ${menuAbierto ? 'bi-x-lg' : 'bi-list'}`} aria-hidden="true" />
             </button>
-            <span className="barra-privada-titulo">Panel de gestión</span>
+            <span className="barra-privada-titulo">{t('comun.panelGestion')}</span>
           </header>
 
           <main className="layout-main contenido-privado animar-entrada">

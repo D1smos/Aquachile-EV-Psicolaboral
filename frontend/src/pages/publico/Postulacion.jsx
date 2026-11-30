@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { api } from '../../services/api.js';
+import { useIdioma } from '../../context/IdiomaContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
+import { api } from '../../services/api.js';
 import {
   LIMITE_ARCHIVO_MB,
   archivoCvValido,
@@ -27,6 +28,7 @@ const FORM_INICIAL = {
 const ARCHIVOS_MAXIMOS = 4;
 
 function Campo({ id, etiqueta, error, children, ayuda }) {
+  const { traducirMensajeValidacion } = useIdioma();
   return (
     <div className={`campo-formulario ${error ? 'campo-con-error' : ''}`}>
       <label className="etiqueta-campo" htmlFor={id}>
@@ -36,7 +38,7 @@ function Campo({ id, etiqueta, error, children, ayuda }) {
       {ayuda && !error && <small className="ayuda-campo">{ayuda}</small>}
       {error && (
         <small className="error-campo" id={`${id}-error`}>
-          <i className="bi bi-exclamation-circle" aria-hidden="true" /> {error}
+          <i className="bi bi-exclamation-circle" aria-hidden="true" /> {traducirMensajeValidacion(error)}
         </small>
       )}
     </div>
@@ -45,6 +47,7 @@ function Campo({ id, etiqueta, error, children, ayuda }) {
 
 export default function Postulacion() {
   const [searchParams] = useSearchParams();
+  const { t, traducirEstado, traducirMensajeValidacion } = useIdioma();
   const { mostrarToast } = useToast();
   const [formulario, setFormulario] = useState(FORM_INICIAL);
   const [cv, setCv] = useState(null);
@@ -150,9 +153,9 @@ export default function Postulacion() {
       evento.target.value = '';
       setErrores((previo) => ({
         ...previo,
-        cv: `Formato no permitido o supera los ${LIMITE_ARCHIVO_MB} MB. Usa PDF, DOC o DOCX.`,
+        cv: t('postulacion.errorCv', { n: LIMITE_ARCHIVO_MB }),
       }));
-      mostrarToast('El CV debe ser PDF, DOC o DOCX de hasta 5 MB', 'error');
+      mostrarToast(t('postulacion.toastCv'), 'error');
       return;
     }
     setErrores((previo) => ({ ...previo, cv: undefined }));
@@ -162,7 +165,7 @@ export default function Postulacion() {
   const seleccionarAntecedentes = (evento) => {
     const seleccionados = Array.from(evento.target.files ?? []);
     if (seleccionados.length > ARCHIVOS_MAXIMOS) {
-      mostrarToast(`Puedes adjuntar como máximo ${ARCHIVOS_MAXIMOS} antecedentes`, 'advertencia');
+      mostrarToast(t('postulacion.toastMaximo', { n: ARCHIVOS_MAXIMOS }), 'advertencia');
       setAntecedentes(seleccionados.slice(0, ARCHIVOS_MAXIMOS));
       return;
     }
@@ -183,7 +186,7 @@ export default function Postulacion() {
     const validacion = validarPostulacion(formulario, { cv });
     setErrores(validacion.errores);
     if (!validacion.valido) {
-      mostrarToast('Revisa los campos marcados antes de enviar', 'advertencia');
+      mostrarToast(t('postulacion.toastRevisa'), 'advertencia');
       return;
     }
 
@@ -204,7 +207,7 @@ export default function Postulacion() {
         // Ignorar si el navegador bloquea localStorage
       }
       setEnviado(respuesta.candidato);
-      mostrarToast('Postulación enviada correctamente', 'exito');
+      mostrarToast(t('postulacion.toastEnviada'), 'exito');
     } catch (error) {
       if (Array.isArray(error.detalle)) {
         const porCampo = Object.fromEntries(error.detalle.map((item) => [item.campo, item.mensaje]));
@@ -223,19 +226,22 @@ export default function Postulacion() {
           <span className="confirmacion-icono" aria-hidden="true">
             <i className="bi bi-check-lg" />
           </span>
-          <h1>¡Postulación registrada!</h1>
-          <p className="confirmacion-folio">Folio de seguimiento: <strong>{enviado.folio}</strong></p>
+          <h1>{t('postulacion.registrada')}</h1>
+          <p className="confirmacion-folio">
+            {t('postulacion.folioSeguimiento')} <strong>{enviado.folio}</strong>
+          </p>
           <p>
-            Gracias <strong>{enviado.nombre}</strong>. Tu postulación para{' '}
-            <strong>{enviado.cargo}</strong> quedó en estado <em>{enviado.estado}</em>. El equipo
-            de selección revisará tu antecedente y te contactará por correo.
+            {t('postulacion.graciasPre')} <strong>{enviado.nombre}</strong>
+            {t('postulacion.graciasMedio')} <strong>{enviado.cargo}</strong>{' '}
+            {t('postulacion.graciasEstado')} <em>{traducirEstado(enviado.estado)}</em>
+            {t('postulacion.graciasFin')}
           </p>
           <div className="confirmacion-acciones">
             <Link to="/consulta" className="boton boton-primario">
-              Consultar mi estado
+              {t('postulacion.consultarEstado')}
             </Link>
             <button type="button" className="boton boton-secundario" onClick={limpiar}>
-              Registrar otra postulación
+              {t('postulacion.otra')}
             </button>
           </div>
         </div>
@@ -251,12 +257,9 @@ export default function Postulacion() {
     <div className="pagina-postulacion">
       <section className="hero-postulacion hero-postulacion-foto">
         <div className="contenedor">
-          <span className="hero-etiqueta">Proceso de selección</span>
-          <h1>Postula a AquaChile</h1>
-          <p>
-            Completa tus datos, indica tu experiencia y adjunta tu CV. La evaluación psicolaboral
-            se realiza una vez recibida tu postulación.
-          </p>
+          <span className="hero-etiqueta">{t('postulacion.etiqueta')}</span>
+          <h1>{t('postulacion.titulo')}</h1>
+          <p>{t('postulacion.bajada')}</p>
         </div>
       </section>
 
@@ -264,10 +267,10 @@ export default function Postulacion() {
         <form className="formulario-postulacion" onSubmit={enviar} noValidate>
           <fieldset className="bloque-formulario">
             <legend>
-              <span className="bloque-numero">1</span> Datos personales
+              <span className="bloque-numero">1</span> {t('postulacion.datosPersonales')}
             </legend>
             <div className="rejilla-campos">
-              <Campo id="nombre" etiqueta="Nombre y apellido" error={errores.nombre}>
+              <Campo id="nombre" etiqueta={t('postulacion.nombre')} error={errores.nombre}>
                 <input
                   id="nombre"
                   name="nombre"
@@ -282,7 +285,7 @@ export default function Postulacion() {
                 />
               </Campo>
 
-              <Campo id="rut" etiqueta="RUT" error={errores.rut}>
+              <Campo id="rut" etiqueta={t('postulacion.rut')} error={errores.rut}>
                 <input
                   id="rut"
                   name="rut"
@@ -299,7 +302,7 @@ export default function Postulacion() {
                 />
               </Campo>
 
-              <Campo id="correo" etiqueta="Correo electrónico" error={errores.correo}>
+              <Campo id="correo" etiqueta={t('postulacion.correo')} error={errores.correo}>
                 <input
                   id="correo"
                   name="correo"
@@ -316,9 +319,9 @@ export default function Postulacion() {
 
               <Campo
                 id="telefono"
-                etiqueta="Teléfono móvil"
+                etiqueta={t('postulacion.telefono')}
                 error={errores.telefono}
-                ayuda="9 dígitos, comienza por 9"
+                ayuda={t('postulacion.telefonoAyuda')}
               >
                 <input
                   id="telefono"
@@ -339,14 +342,14 @@ export default function Postulacion() {
 
           <fieldset className="bloque-formulario">
             <legend>
-              <span className="bloque-numero">2</span> Cargo postulado
+              <span className="bloque-numero">2</span> {t('postulacion.cargoPostulado')}
             </legend>
 
             {formulario.oferta_id && formulario.cargo && (
               <div className="aviso-oferta-postulacion" role="status">
                 <i className="bi bi-briefcase-fill" aria-hidden="true" />
                 <span>
-                  Postulando a la oferta <strong>{formulario.cargo}</strong>
+                  {t('postulacion.postulandoOferta')} <strong>{formulario.cargo}</strong>
                   {formulario.familiaCargo ? ` · ${formulario.familiaCargo}` : ''}
                 </span>
               </div>
@@ -354,8 +357,8 @@ export default function Postulacion() {
 
             {!catalogo && !errorCatalogo && (
               <p className="estado-carga">
-                <span className="spinner-border spinner-border-sm" aria-hidden="true" /> Cargando
-                catálogo de cargos…
+                <span className="spinner-border spinner-border-sm" aria-hidden="true" />{' '}
+                {t('postulacion.cargandoCatalogo')}
               </p>
             )}
 
@@ -363,14 +366,18 @@ export default function Postulacion() {
               <div className="alerta alerta-error" role="alert">
                 <p>{errorCatalogo}</p>
                 <button type="button" className="boton boton-secundario boton-sm" onClick={cargarCatalogo}>
-                  Reintentar
+                  {t('comun.reintentar')}
                 </button>
               </div>
             )}
 
             {catalogo && (
               <div className="rejilla-campos">
-                <Campo id="familiaCargo" etiqueta="Familia de cargo" error={errores.familiaCargo}>
+                <Campo
+                  id="familiaCargo"
+                  etiqueta={t('postulacion.familiaCargo')}
+                  error={errores.familiaCargo}
+                >
                   <select
                     id="familiaCargo"
                     name="familiaCargo"
@@ -380,7 +387,7 @@ export default function Postulacion() {
                     disabled={ofertaBloqueada}
                     aria-invalid={Boolean(errores.familiaCargo)}
                   >
-                    <option value="">Selecciona una familia…</option>
+                    <option value="">{t('postulacion.seleccionaFamilia')}</option>
                     {familias.map((familia) => (
                       <option key={familia} value={familia}>
                         {familia}
@@ -389,7 +396,7 @@ export default function Postulacion() {
                   </select>
                 </Campo>
 
-                <Campo id="cargo" etiqueta="Cargo" error={errores.cargo}>
+                <Campo id="cargo" etiqueta={t('postulacion.cargo')} error={errores.cargo}>
                   <select
                     id="cargo"
                     name="cargo"
@@ -400,7 +407,9 @@ export default function Postulacion() {
                     aria-invalid={Boolean(errores.cargo)}
                   >
                     <option value="">
-                      {formulario.familiaCargo ? 'Selecciona un cargo…' : 'Elige primero la familia'}
+                      {formulario.familiaCargo
+                        ? t('postulacion.seleccionaCargo')
+                        : t('postulacion.eligeFamilia')}
                     </option>
                     {cargos.map((cargo) => (
                       <option key={cargo} value={cargo}>
@@ -410,7 +419,11 @@ export default function Postulacion() {
                   </select>
                 </Campo>
 
-                <Campo id="formacion" etiqueta="Formación académica" error={errores.formacion}>
+                <Campo
+                  id="formacion"
+                  etiqueta={t('postulacion.formacion')}
+                  error={errores.formacion}
+                >
                   <select
                     id="formacion"
                     name="formacion"
@@ -419,7 +432,7 @@ export default function Postulacion() {
                     onChange={modificar}
                     aria-invalid={Boolean(errores.formacion)}
                   >
-                    <option value="">Selecciona…</option>
+                    <option value="">{t('postulacion.selecciona')}</option>
                     {catalogo.formaciones.map((formacion) => (
                       <option key={formacion} value={formacion}>
                         {formacion}
@@ -430,7 +443,7 @@ export default function Postulacion() {
 
                 <Campo
                   id="disponibilidad"
-                  etiqueta="Disponibilidad"
+                  etiqueta={t('postulacion.disponibilidad')}
                   error={errores.disponibilidad}
                 >
                   <select
@@ -441,7 +454,7 @@ export default function Postulacion() {
                     onChange={modificar}
                     aria-invalid={Boolean(errores.disponibilidad)}
                   >
-                    <option value="">Selecciona…</option>
+                    <option value="">{t('postulacion.selecciona')}</option>
                     {catalogo.disponibilidades.map((disponibilidad) => (
                       <option key={disponibilidad} value={disponibilidad}>
                         {disponibilidad}
@@ -455,12 +468,12 @@ export default function Postulacion() {
 
           <fieldset className="bloque-formulario">
             <legend>
-              <span className="bloque-numero">3</span> Experiencia
+              <span className="bloque-numero">3</span> {t('postulacion.experiencia')}
             </legend>
             <div className="rejilla-campos">
               <Campo
                 id="aniosExperiencia"
-                etiqueta="Años de experiencia relacionada"
+                etiqueta={t('postulacion.aniosExperiencia')}
                 error={errores.aniosExperiencia}
               >
                 <input
@@ -479,9 +492,9 @@ export default function Postulacion() {
 
               <Campo
                 id="motivacion"
-                etiqueta="¿Por qué te interesa este cargo?"
+                etiqueta={t('postulacion.motivacion')}
                 error={errores.motivacion}
-                ayuda={`${formulario.motivacion.length}/500 caracteres`}
+                ayuda={t('postulacion.caracteres', { n: formulario.motivacion.length })}
               >
                 <textarea
                   id="motivacion"
@@ -489,7 +502,7 @@ export default function Postulacion() {
                   className="control-campo"
                   rows={3}
                   maxLength={500}
-                  placeholder="Cuéntanos brevemente tu motivación…"
+                  placeholder={t('postulacion.motivacionPlaceholder')}
                   value={formulario.motivacion}
                   onChange={modificar}
                 />
@@ -499,14 +512,14 @@ export default function Postulacion() {
 
           <fieldset className="bloque-formulario">
             <legend>
-              <span className="bloque-numero">4</span> Documentos
+              <span className="bloque-numero">4</span> {t('postulacion.documentos')}
             </legend>
             <div className="rejilla-campos">
               <Campo
                 id="cv"
-                etiqueta="Currículum vitae (obligatorio)"
+                etiqueta={t('postulacion.cv')}
                 error={errores.cv}
-                ayuda={`PDF, DOC o DOCX de hasta ${LIMITE_ARCHIVO_MB} MB`}
+                ayuda={t('postulacion.cvAyuda', { n: LIMITE_ARCHIVO_MB })}
               >
                 <div className="zona-archivo">
                   <i className="bi bi-upload" aria-hidden="true" />
@@ -517,14 +530,14 @@ export default function Postulacion() {
                     accept=".pdf,.doc,.docx"
                     onChange={seleccionarCv}
                   />
-                  <span>{cv ? cv.name : 'Arrastra o selecciona tu CV'}</span>
+                  <span>{cv ? cv.name : t('postulacion.arrastraCv')}</span>
                 </div>
               </Campo>
 
               <Campo
                 id="antecedentes"
-                etiqueta="Antecedentes complementarios"
-                ayuda={`Opcional · hasta ${ARCHIVOS_MAXIMOS} archivos`}
+                etiqueta={t('postulacion.antecedentes')}
+                ayuda={t('postulacion.antecedentesAyuda', { n: ARCHIVOS_MAXIMOS })}
               >
                 <div className="zona-archivo">
                   <i className="bi bi-paperclip" aria-hidden="true" />
@@ -538,8 +551,13 @@ export default function Postulacion() {
                   />
                   <span>
                     {antecedentes.length > 0
-                      ? `${antecedentes.length} archivo${antecedentes.length === 1 ? '' : 's'} seleccionado${antecedentes.length === 1 ? '' : 's'}`
-                      : 'Certificados, títulos o cartas de recomendación'}
+                      ? t(
+                          antecedentes.length === 1
+                            ? 'postulacion.archivoSeleccionado'
+                            : 'postulacion.archivosSeleccionados',
+                          { n: antecedentes.length },
+                        )
+                      : t('postulacion.certificados')}
                   </span>
                 </div>
               </Campo>
@@ -557,33 +575,34 @@ export default function Postulacion() {
               aria-describedby={errores.aceptaPrivacidad ? 'aceptaPrivacidad-error' : undefined}
             />
             <label htmlFor="aceptaPrivacidad">
-              He leído y acepto la{' '}
+              {t('postulacion.consentimientoPre')}{' '}
               <Link to="/privacidad" target="_blank" rel="noreferrer">
-                política de privacidad
+                {t('postulacion.politica')}
               </Link>{' '}
-              y el tratamiento de mis datos para este proceso de selección.
+              {t('postulacion.consentimientoPost')}
             </label>
             {errores.aceptaPrivacidad && (
               <small className="error-campo" id="aceptaPrivacidad-error">
                 <i className="bi bi-exclamation-circle" aria-hidden="true" />{' '}
-                {errores.aceptaPrivacidad}
+                {traducirMensajeValidacion(errores.aceptaPrivacidad)}
               </small>
             )}
           </div>
 
           <div className="pie-formulario">
             <p className="nota-privacidad">
-              <i className="bi bi-shield-check" aria-hidden="true" /> Tus datos se usan
-              exclusivamente para el proceso de selección.
+              <i className="bi bi-shield-check" aria-hidden="true" /> {t('postulacion.nota')}
             </p>
             <button type="submit" className="boton boton-primario boton-lg" disabled={enviando}>
               {enviando ? (
                 <>
-                  <span className="spinner-border spinner-border-sm" aria-hidden="true" /> Enviando…
+                  <span className="spinner-border spinner-border-sm" aria-hidden="true" />{' '}
+                  {t('postulacion.enviando')}
                 </>
               ) : (
                 <>
-                  Enviar postulación <i className="bi bi-arrow-right" aria-hidden="true" />
+                  {t('postulacion.enviar')}{' '}
+                  <i className="bi bi-arrow-right" aria-hidden="true" />
                 </>
               )}
             </button>

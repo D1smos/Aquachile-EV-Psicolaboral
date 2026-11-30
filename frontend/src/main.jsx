@@ -8,16 +8,19 @@ import 'bootstrap-icons/font/bootstrap-icons.css';
 import './styles/tema-aquachile.css';
 import App from './App.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { IdiomaProvider } from './context/IdiomaContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
-      <ToastProvider>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </ToastProvider>
-    </BrowserRouter>
+    <IdiomaProvider>
+      <BrowserRouter>
+        <ToastProvider>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </ToastProvider>
+      </BrowserRouter>
+    </IdiomaProvider>
   </StrictMode>,
 );

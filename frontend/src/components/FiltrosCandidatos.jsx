@@ -1,4 +1,7 @@
+import { useIdioma } from '../context/IdiomaContext.jsx';
+
 export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], estados = [], total, onLimpiar }) {
+  const { t, traducirEstado } = useIdioma();
   const modificar = (evento) => {
     onCambiar({ ...filtros, [evento.target.name]: evento.target.value });
   };
@@ -6,18 +9,18 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
   const hayFiltros = Object.values(filtros).some((valor) => String(valor).trim() !== '');
 
   return (
-    <section className="panel-filtros" aria-label="Filtros de candidatos">
+    <section className="panel-filtros" aria-label={t('filtros.aria')}>
       <div className="filtros-cabecera">
         <h2 className="filtros-titulo">
-          <i className="bi bi-funnel" aria-hidden="true" /> Filtros
+          <i className="bi bi-funnel" aria-hidden="true" /> {t('filtros.titulo')}
         </h2>
-        <span className="filtros-total">{total} candidato{total === 1 ? '' : 's'}</span>
+        <span className="filtros-total">{t(total === 1 ? 'filtros.total' : 'filtros.totalPlural', { n: total })}</span>
       </div>
 
       <div className="filtros-grid">
         <div className="campo-filtro">
           <label className="etiqueta-campo" htmlFor="filtro-busqueda">
-            Nombre, RUT o correo
+            {t('filtros.busqueda')}
           </label>
           <div className="campo-con-icono">
             <i className="bi bi-search" aria-hidden="true" />
@@ -27,7 +30,7 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
               type="search"
               className="control-campo"
               maxLength={80}
-              placeholder="Buscar candidato…"
+              placeholder={t('filtros.buscarPlaceholder')}
               value={filtros.busqueda}
               onChange={modificar}
             />
@@ -36,7 +39,7 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
 
         <div className="campo-filtro">
           <label className="etiqueta-campo" htmlFor="filtro-cargo">
-            Cargo
+            {t('filtros.cargo')}
           </label>
           <select
             id="filtro-cargo"
@@ -45,7 +48,7 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
             value={filtros.cargo}
             onChange={modificar}
           >
-            <option value="">Todos los cargos</option>
+            <option value="">{t('filtros.todosCargos')}</option>
             {cargos.map((cargo) => (
               <option key={cargo} value={cargo}>
                 {cargo}
@@ -56,7 +59,7 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
 
         <div className="campo-filtro">
           <label className="etiqueta-campo" htmlFor="filtro-estado">
-            Estado del proceso
+            {t('filtros.estado')}
           </label>
           <select
             id="filtro-estado"
@@ -65,10 +68,10 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
             value={filtros.estado}
             onChange={modificar}
           >
-            <option value="">Todos los estados</option>
+            <option value="">{t('filtros.todosEstados')}</option>
             {estados.map((estado) => (
               <option key={estado} value={estado}>
-                {estado}
+                {traducirEstado(estado)}
               </option>
             ))}
           </select>
@@ -76,7 +79,7 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
 
         <div className="campo-filtro">
           <label className="etiqueta-campo" htmlFor="filtro-experiencia">
-            Años de experiencia mínimos
+            {t('filtros.experiencia')}
           </label>
           <input
             id="filtro-experiencia"
@@ -85,7 +88,7 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
             min="0"
             max="60"
             className="control-campo"
-            placeholder="Ej. 3"
+            placeholder={t('filtros.experienciaPlaceholder')}
             value={filtros.minExperiencia ?? ''}
             onChange={modificar}
           />
@@ -93,7 +96,7 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
 
         <div className="campo-filtro">
           <label className="etiqueta-campo" htmlFor="filtro-palabras">
-            Palabras clave (separadas por coma)
+            {t('filtros.palabras')}
           </label>
           <input
             id="filtro-palabras"
@@ -101,7 +104,7 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
             type="text"
             maxLength={200}
             className="control-campo"
-            placeholder="Ej. python, sql"
+            placeholder={t('filtros.palabrasPlaceholder')}
             value={filtros.palabrasClave ?? ''}
             onChange={modificar}
           />
@@ -109,7 +112,7 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
 
         <div className="campo-filtro">
           <label className="etiqueta-campo" htmlFor="filtro-desde">
-            Postulado desde
+            {t('filtros.desde')}
           </label>
           <input
             id="filtro-desde"
@@ -123,7 +126,7 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
 
         <div className="campo-filtro">
           <label className="etiqueta-campo" htmlFor="filtro-hasta">
-            Hasta
+            {t('filtros.hasta')}
           </label>
           <input
             id="filtro-hasta"
@@ -142,7 +145,7 @@ export default function FiltrosCandidatos({ filtros, onCambiar, cargos = [], est
             onClick={onLimpiar}
             disabled={!hayFiltros}
           >
-            <i className="bi bi-arrow-counterclockwise" aria-hidden="true" /> Limpiar
+            <i className="bi bi-arrow-counterclockwise" aria-hidden="true" /> {t('filtros.limpiar')}
           </button>
         </div>
       </div>

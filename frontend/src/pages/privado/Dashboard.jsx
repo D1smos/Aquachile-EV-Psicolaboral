@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useIdioma } from '../../context/IdiomaContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import {
   calcularMetricas,
@@ -44,22 +45,24 @@ const FILTROS_INICIALES = {
 const POR_PAGINA = 8;
 
 function Esqueleto() {
+  const { t } = useIdioma();
   return (
     <div className="cargando-panel" role="status" aria-live="polite">
       <span className="spinner-border text-primary" aria-hidden="true" />
-      <p>Cargando candidatos…</p>
+      <p>{t('dashboard.cargando')}</p>
     </div>
   );
 }
 
 function ErrorCarga({ mensaje, onReintentar }) {
+  const { t } = useIdioma();
   return (
     <div className="alerta alerta-error" role="alert">
       <div>
         <i className="bi bi-exclamation-triangle" aria-hidden="true" /> {mensaje}
       </div>
       <button type="button" className="boton boton-secundario boton-sm" onClick={onReintentar}>
-        Reintentar
+        {t('comun.reintentar')}
       </button>
     </div>
   );
@@ -68,6 +71,7 @@ function ErrorCarga({ mensaje, onReintentar }) {
 export default function Dashboard() {
   const { mostrarToast } = useToast();
   const { usuario } = useAuth();
+  const { t, traducirIdoneidad } = useIdioma();
   const navegar = useNavigate();
   const puedeEvaluar = usuario?.rol === 'psicologo';
   const esAnalista = usuario?.rol === 'analista';
@@ -199,10 +203,10 @@ export default function Dashboard() {
       setSeleccion((previo) => (previo?.id === id ? datos.candidato : previo));
       sincronizarSeguimientoLocal(datos.candidato);
       if (datos.correo?.enviado) {
-        mostrarToast(`${datos.mensaje} · correo de aceptación enviado`, 'exito');
+        mostrarToast(`${datos.mensaje}${t('dashboard.toastCorreo')}`, 'exito');
       } else if (datos.correo) {
         mostrarToast(
-          `${datos.mensaje}. No se pudo enviar el correo: ${datos.correo.motivo}`,
+          `${datos.mensaje}${t('dashboard.toastSinCorreo', { motivo: datos.correo.motivo })}`,
           'advertencia',
         );
       } else {
@@ -233,7 +237,7 @@ export default function Dashboard() {
       }
       const sufijo = parametros.toString();
       await api.descargar(`/candidatos/exportar.csv${sufijo ? `?${sufijo}` : ''}`, 'candidatos.csv');
-      mostrarToast('Archivo CSV descargado', 'exito');
+      mostrarToast(t('dashboard.toastCsv'), 'exito');
     } catch (capturado) {
       mostrarToast(capturado.message, 'error');
     }
@@ -242,7 +246,7 @@ export default function Dashboard() {
   const descargarInforme = async (candidato) => {
     try {
       await api.descargar(`/candidatos/${candidato.id}/informe.pdf`, `ficha-${candidato.folio}.pdf`);
-      mostrarToast('Ficha PDF descargada', 'exito');
+      mostrarToast(t('dashboard.toastPdf'), 'exito');
     } catch (capturado) {
       mostrarToast(capturado.message, 'error');
     }
@@ -272,12 +276,14 @@ export default function Dashboard() {
         previos.map((candidato) => (candidato.id === id ? datos.candidato : candidato)),
       );
       setSeleccion(null);
-      const mensaje = `Evaluación guardada · ${datos.candidato.idoneidad}`;
+      const mensaje = t('dashboard.toastEvaluacion', {
+        idoneidad: traducirIdoneidad(datos.candidato.idoneidad),
+      });
       if (datos.correo?.enviado) {
-        mostrarToast(`${mensaje} · correo de aceptación enviado`, 'exito');
+        mostrarToast(`${mensaje}${t('dashboard.toastCorreo')}`, 'exito');
       } else if (datos.correo) {
         mostrarToast(
-          `${mensaje}. No se pudo enviar el correo: ${datos.correo.motivo}`,
+          `${mensaje}${t('dashboard.toastSinCorreo', { motivo: datos.correo.motivo })}`,
           'advertencia',
         );
       } else {
@@ -294,13 +300,13 @@ export default function Dashboard() {
     <div className="pagina-dashboard">
       <header className="cabecera-dashboard" id="resumen">
         <div>
-          <h1>Dashboard</h1>
-          <p>Panel de gestión, métricas y seguimiento de evaluaciones psicolaborales.</p>
+          <h1>{t('dashboard.titulo')}</h1>
+          <p>{t('dashboard.bajada')}</p>
           {usuario && (
             <p className="modal-subtitulo">
-              Conectado como {usuario.nombre}
+              {t('dashboard.conectado', { nombre: usuario.nombre })}
               <span className="chip-rol">
-                {usuario.rol === 'psicologo' ? 'Evaluador' : 'Analista'}
+                {usuario.rol === 'psicologo' ? t('login.rolEvaluador') : t('login.rolAnalista')}
               </span>
             </p>
           )}
@@ -308,21 +314,21 @@ export default function Dashboard() {
         <div className="cabecera-dashboard-acciones">
           {puedeEvaluar && (
             <button type="button" className="boton boton-primario" onClick={() => setMostrarNuevo(true)}>
-              <i className="bi bi-person-plus-fill" aria-hidden="true" /> Nuevo candidato
+              <i className="bi bi-person-plus-fill" aria-hidden="true" /> {t('dashboard.nuevo')}
             </button>
           )}
           <button type="button" className="boton boton-secundario" onClick={descargarCsv}>
-            <i className="bi bi-file-earmark-spreadsheet" aria-hidden="true" /> Exportar CSV
+            <i className="bi bi-file-earmark-spreadsheet" aria-hidden="true" /> {t('dashboard.exportar')}
           </button>
           <button
             type="button"
             className="boton boton-secundario"
             onClick={() => navegar('/documentos')}
           >
-            <i className="bi bi-folder2-open" aria-hidden="true" /> Documentos
+            <i className="bi bi-folder2-open" aria-hidden="true" /> {t('comun.documentos')}
           </button>
           <button type="button" className="boton boton-secundario" onClick={cargar} disabled={cargando}>
-            <i className="bi bi-arrow-clockwise" aria-hidden="true" /> Actualizar
+            <i className="bi bi-arrow-clockwise" aria-hidden="true" /> {t('dashboard.actualizar')}
           </button>
         </div>
       </header>
@@ -333,39 +339,45 @@ export default function Dashboard() {
 
       {!cargando && !error && (
         <>
-          <section className="rejilla-kpi row g-3" id="metricas" aria-label="Métricas del proceso">
+          <section className="rejilla-kpi row g-3" id="metricas" aria-label={t('dashboard.metricasAria')}>
             <div className="col-6 col-md-4 col-xl-3">
               <TarjetaMetrica
-                titulo="Total candidatos"
+                titulo={t('dashboard.total')}
                 valor={metricas.totalCandidatos}
-                detalle={`${metricas.porEstado.Pendiente} pendientes de revisión`}
+                detalle={t('dashboard.pendientes', { n: metricas.porEstado.Pendiente })}
                 tono="azul"
                 icono="bi-people-fill"
               />
             </div>
             <div className="col-6 col-md-4 col-xl-3">
               <TarjetaMetrica
-                titulo="Postulaciones del mes"
+                titulo={t('dashboard.mes')}
                 valor={metricas.postulacionesMes}
-                detalle="Registradas en el mes en curso"
+                detalle={t('dashboard.mesDetalle')}
                 tono="cian"
                 icono="bi-calendar-plus-fill"
               />
             </div>
             <div className="col-6 col-md-4 col-xl-3">
               <TarjetaMetrica
-                titulo="Evaluaciones completadas"
+                titulo={t('dashboard.completadas')}
                 valor={formatearPorcentaje(metricas.pctEvaluacionesCompletadas)}
-                detalle={`${metricas.evaluacionesCompletadas} de ${metricas.totalCandidatos} candidatos`}
+                detalle={t('dashboard.completadasDetalle', {
+                  hechas: metricas.evaluacionesCompletadas,
+                  total: metricas.totalCandidatos,
+                })}
                 tono="verde"
                 icono="bi-clipboard2-check-fill"
               />
             </div>
             <div className="col-6 col-md-4 col-xl-3">
               <TarjetaMetrica
-                titulo="Aprobados"
+                titulo={t('dashboard.aprobados')}
                 valor={metricas.porEstado.Aprobado}
-                detalle={`${metricas.porEstado.Rechazado} rechazados · ${metricas.porEstado['En Proceso']} en proceso`}
+                detalle={t('dashboard.aprobadosDetalle', {
+                  rechazados: metricas.porEstado.Rechazado,
+                  proceso: metricas.porEstado['En Proceso'],
+                })}
                 tono="naranja"
                 icono="bi-patch-check-fill"
               />
@@ -383,8 +395,8 @@ export default function Dashboard() {
 
           <section className="panel-tabla" id="candidatos">
             <div className="panel-tabla-cabecera">
-              <h2>Candidatos registrados</h2>
-              <span>Ordenados por fecha de postulación</span>
+              <h2>{t('dashboard.candidatos')}</h2>
+              <span>{t('dashboard.ordenados')}</span>
             </div>
             <TablaCandidatos
               candidatos={candidatosPagina}
@@ -399,17 +411,17 @@ export default function Dashboard() {
               puedeEvaluar={puedeEvaluar}
             />
             {totalPaginas > 1 && (
-              <nav className="paginacion" aria-label="Paginación de candidatos">
+              <nav className="paginacion" aria-label={t('dashboard.paginaAria')}>
                 <button
                   type="button"
                   className="boton boton-secundario boton-sm"
                   onClick={() => setPagina((previa) => Math.max(1, previa - 1))}
                   disabled={paginaActual <= 1}
                 >
-                  Anterior
+                  {t('comun.anterior')}
                 </button>
                 <span>
-                  Página {paginaActual} de {totalPaginas}
+                  {t('comun.pagina', { actual: paginaActual, total: totalPaginas })}
                 </span>
                 <button
                   type="button"
@@ -417,7 +429,7 @@ export default function Dashboard() {
                   onClick={() => setPagina((previa) => Math.min(totalPaginas, previa + 1))}
                   disabled={paginaActual >= totalPaginas}
                 >
-                  Siguiente
+                  {t('comun.siguiente')}
                 </button>
               </nav>
             )}

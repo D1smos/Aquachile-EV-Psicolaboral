@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useIdioma } from '../context/IdiomaContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import Marca from './Marca.jsx';
+import SelectorIdioma from './SelectorIdioma.jsx';
 
 const SECCIONES = [
-  { id: 'resumen', etiqueta: 'Resumen', icono: 'bi-grid-1x2-fill' },
-  { id: 'metricas', etiqueta: 'Métricas', icono: 'bi-bar-chart-line-fill' },
-  { id: 'candidatos', etiqueta: 'Candidatos', icono: 'bi-people-fill' },
+  { id: 'resumen', clave: 'nav.resumen', icono: 'bi-grid-1x2-fill' },
+  { id: 'metricas', clave: 'nav.metricas', icono: 'bi-bar-chart-line-fill' },
+  { id: 'candidatos', clave: 'nav.candidatos', icono: 'bi-people-fill' },
 ];
 
 const inicialesDe = (nombre) =>
@@ -21,12 +23,13 @@ const inicialesDe = (nombre) =>
 
 export default function Sidebar({ abierto = false, onCerrar }) {
   const { usuario, cerrarSesion } = useAuth();
+  const { t, traducirRol } = useIdioma();
   const { mostrarToast } = useToast();
   const navegar = useNavigate();
   const { pathname, hash } = useLocation();
   const [activa, setActiva] = useState('resumen');
 
-  const rol = usuario?.rol === 'psicologo' ? 'Evaluador' : 'Analista';
+  const rol = traducirRol(usuario?.rol);
   const esAnalista = usuario?.rol === 'analista';
   const enDashboard = pathname.startsWith('/dashboard');
   const seccionActiva = pathname.startsWith('/candidatos/')
@@ -112,7 +115,7 @@ export default function Sidebar({ abierto = false, onCerrar }) {
 
   const salir = () => {
     cerrarSesion();
-    mostrarToast('Sesión cerrada correctamente', 'info');
+    mostrarToast(t('nav.sesionCerrada'), 'info');
     onCerrar?.();
     navegar('/login', { replace: true });
   };
@@ -121,20 +124,29 @@ export default function Sidebar({ abierto = false, onCerrar }) {
     <aside
       id="menu-lateral"
       className={`menu-lateral${abierto ? ' menu-lateral-abierto' : ''}`}
-      aria-label="Menú del panel"
+      aria-label={t('nav.ariaMenu')}
     >
       <div className="menu-cabecera">
         <Link to="/dashboard" className="menu-marca" onClick={onCerrar}>
           <Marca />
         </Link>
-        <button type="button" className="menu-cerrar" aria-label="Cerrar menú" onClick={onCerrar}>
+        <button
+          type="button"
+          className="menu-cerrar"
+          aria-label={t('nav.cerrarMenu')}
+          onClick={onCerrar}
+        >
           <i className="bi bi-x-lg" aria-hidden="true" />
         </button>
       </div>
 
-      <p className="menu-etiqueta">Panel interno</p>
+      <p className="menu-etiqueta">{t('nav.panelInterno')}</p>
 
-      <nav className="menu-nav" aria-label="Secciones del panel">
+      <div className="menu-idioma">
+        <SelectorIdioma />
+      </div>
+
+      <nav className="menu-nav" aria-label={t('nav.seccionesPanel')}>
         {SECCIONES.map((seccion) => (
           <button
             key={seccion.id}
@@ -144,7 +156,7 @@ export default function Sidebar({ abierto = false, onCerrar }) {
             onClick={() => irASeccion(seccion.id)}
           >
             <i className={`bi ${seccion.icono}`} aria-hidden="true" />
-            <span>{seccion.etiqueta}</span>
+            <span>{t(seccion.clave)}</span>
           </button>
         ))}
       </nav>
@@ -158,7 +170,7 @@ export default function Sidebar({ abierto = false, onCerrar }) {
             onClick={() => irASeccion('ofertas-admin')}
           >
             <i className="bi bi-briefcase-fill" aria-hidden="true" />
-            <span>Ofertas</span>
+            <span>{t('nav.ofertas')}</span>
           </button>
         )}
         <NavLink
@@ -167,7 +179,7 @@ export default function Sidebar({ abierto = false, onCerrar }) {
           onClick={onCerrar}
         >
           <i className="bi bi-calendar2-week" aria-hidden="true" />
-          <span>Agenda</span>
+          <span>{t('nav.agenda')}</span>
         </NavLink>
         <NavLink
           to="/documentos"
@@ -175,11 +187,11 @@ export default function Sidebar({ abierto = false, onCerrar }) {
           onClick={onCerrar}
         >
           <i className="bi bi-folder2-open" aria-hidden="true" />
-          <span>Documentos</span>
+          <span>{t('nav.documentos')}</span>
         </NavLink>
         <Link to="/" className="menu-enlace menu-enlace-suave" onClick={onCerrar}>
           <i className="bi bi-globe2" aria-hidden="true" />
-          <span>Sitio público</span>
+          <span>{t('nav.sitioPublico')}</span>
           <i className="bi bi-box-arrow-up-right menu-externo" aria-hidden="true" />
         </Link>
       </div>
@@ -190,7 +202,7 @@ export default function Sidebar({ abierto = false, onCerrar }) {
             {inicialesDe(usuario?.nombre)}
           </span>
           <div className="menu-usuario-datos">
-            <strong>{usuario?.nombre ?? 'Usuario'}</strong>
+            <strong>{usuario?.nombre ?? t('nav.usuario')}</strong>
             <small title={usuario?.email}>
               {rol} · {usuario?.email}
             </small>
@@ -198,7 +210,7 @@ export default function Sidebar({ abierto = false, onCerrar }) {
         </div>
         <button type="button" className="menu-salir" onClick={salir}>
           <i className="bi bi-box-arrow-right" aria-hidden="true" />
-          <span>Cerrar sesión</span>
+          <span>{t('nav.cerrarSesion')}</span>
         </button>
       </div>
     </aside>

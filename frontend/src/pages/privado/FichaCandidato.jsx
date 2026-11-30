@@ -3,10 +3,11 @@ import { Link, useParams } from 'react-router-dom';
 import { api } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
+import { useIdioma } from '../../context/IdiomaContext.jsx';
 import EstadoBadge from '../../components/EstadoBadge.jsx';
 import DocumentosCandidato from '../../components/DocumentosCandidato.jsx';
 import PanelAnalisisIA from '../../components/ia/PanelAnalisisIA.jsx';
-import { formatearFecha, formatearPorcentaje } from '../../utils/evaluacionUtils.js';
+import { formatearPorcentaje } from '../../utils/evaluacionUtils.js';
 import './ficha-impresion.css';
 
 const Campo = ({ etiqueta, children }) => (
@@ -15,10 +16,22 @@ const Campo = ({ etiqueta, children }) => (
     <strong>{children ?? '—'}</strong>
   </div>
 );
+const fechaLocalizada = (valor, idioma) => {
+  if (!valor) return '—';
+  const fecha = new Date(valor);
+  return Number.isNaN(fecha.getTime())
+    ? '—'
+    : new Intl.DateTimeFormat(idioma === 'en' ? 'en-US' : 'es-CL', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }).format(fecha).replace('.', '');
+};
 
 export default function FichaCandidato() {
   const { id } = useParams();
   const { usuario } = useAuth();
+  const { t, idioma, traducirEstado, traducirIdoneidad, traducirRol } = useIdioma();
   const { mostrarToast } = useToast();
   const puedeEvaluar = usuario?.rol === 'psicologo';
   const [ficha, setFicha] = useState(null);
@@ -65,7 +78,7 @@ export default function FichaCandidato() {
   const descargarPdf = async () => {
     try {
       await api.descargar(`/candidatos/${id}/informe.pdf`, `ficha-${candidato.folio}.pdf`);
-      mostrarToast('Ficha PDF descargada', 'exito');
+      mostrarToast(t('ficha.toastPdf'), 'exito');
     } catch (capturado) {
       mostrarToast(capturado.message, 'error');
     }
@@ -73,24 +86,24 @@ export default function FichaCandidato() {
 
   const compartir = async () => {
     const url = `${window.location.origin}/candidatos/${id}/ficha`;
-    const texto = `Ficha de ${candidato.nombre} (${candidato.folio})`;
+    const texto = t('ficha.compartirTexto', { nombre: candidato.nombre, folio: candidato.folio });
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'Ficha de candidato', text: texto, url });
+        await navigator.share({ title: t('ficha.compartirTitulo'), text: texto, url });
         return;
       }
       await navigator.clipboard.writeText(`${texto}: ${url}`);
-      mostrarToast('Enlace copiado al portapapeles', 'exito');
+      mostrarToast(t('ficha.toastCopiado'), 'exito');
     } catch {
-      mostrarToast('No se pudo compartir automáticamente. Usa “Enviar por correo”.', 'advertencia');
+      mostrarToast(t('ficha.toastCompartir'), 'advertencia');
     }
   };
 
   const enviarPorCorreo = () => {
     const url = `${window.location.origin}/candidatos/${id}/ficha`;
-    const asunto = encodeURIComponent(`Ficha de candidato ${candidato.folio}`);
+    const asunto = encodeURIComponent(t('ficha.compartirAsunto', { folio: candidato.folio }));
     const cuerpo = encodeURIComponent(
-      `Comparto la ficha de ${candidato.nombre} (${candidato.folio}).\n${url}\n\nDocumento de uso interno.`,
+      t('ficha.compartirCuerpo', { nombre: candidato.nombre, folio: candidato.folio, url }),
     );
     window.location.href = `mailto:?subject=${asunto}&body=${cuerpo}`;
   };
@@ -100,7 +113,7 @@ export default function FichaCandidato() {
       <div className="pagina-ficha">
         <div className="cargando-panel" role="status" aria-live="polite">
           <span className="spinner-border text-primary" aria-hidden="true" />
-          <p>Cargando ficha…</p>
+          <p>{t('ficha.cargando')}</p>
         </div>
       </div>
     );
@@ -112,14 +125,14 @@ export default function FichaCandidato() {
         <div className="alerta alerta-error" role="alert">
           <div>
             <i className="bi bi-exclamation-triangle" aria-hidden="true" />{' '}
-            {error ?? 'No se encontró la ficha del candidato.'}
+            {error ?? t('ficha.noEncontrada')}
           </div>
           <div className="ficha-acciones">
             <button type="button" className="boton boton-secundario boton-sm" onClick={cargar}>
-              Reintentar
+              {t('comun.reintentar')}
             </button>
             <Link to="/dashboard" className="boton boton-secundario boton-sm">
-              Volver al dashboard
+              {t('comun.volverDashboard')}
             </Link>
           </div>
         </div>
@@ -131,26 +144,26 @@ export default function FichaCandidato() {
     <div className="pagina-ficha">
       <div className="ficha-acciones no-imprimir">
         <Link to="/dashboard" className="boton boton-secundario boton-sm">
-          <i className="bi bi-arrow-left" aria-hidden="true" /> Volver
+          <i className="bi bi-arrow-left" aria-hidden="true" /> {t('ficha.volver')}
         </Link>
         <button type="button" className="boton boton-primario boton-sm" onClick={() => window.print()}>
-          <i className="bi bi-printer" aria-hidden="true" /> Imprimir
+          <i className="bi bi-printer" aria-hidden="true" /> {t('ficha.imprimir')}
         </button>
         <button type="button" className="boton boton-secundario boton-sm" onClick={descargarPdf}>
-          <i className="bi bi-file-earmark-pdf" aria-hidden="true" /> Descargar PDF
+          <i className="bi bi-file-earmark-pdf" aria-hidden="true" /> {t('ficha.descargarPdf')}
         </button>
         <button type="button" className="boton boton-secundario boton-sm" onClick={compartir}>
-          <i className="bi bi-share" aria-hidden="true" /> Compartir
+          <i className="bi bi-share" aria-hidden="true" /> {t('ficha.compartir')}
         </button>
         <button type="button" className="boton boton-secundario boton-sm" onClick={enviarPorCorreo}>
-          <i className="bi bi-envelope" aria-hidden="true" /> Enviar por correo
+          <i className="bi bi-envelope" aria-hidden="true" /> {t('ficha.enviarCorreo')}
         </button>
         {puedeEvaluar && (
           <Link
             to={`/agenda?candidato=${candidato.id}`}
             className="boton boton-secundario boton-sm"
           >
-            <i className="bi bi-calendar-plus" aria-hidden="true" /> Agendar entrevista
+            <i className="bi bi-calendar-plus" aria-hidden="true" /> {t('ficha.agendar')}
           </Link>
         )}
       </div>
@@ -158,7 +171,7 @@ export default function FichaCandidato() {
       <article className="ficha-hoja">
         <header className="ficha-cabecera">
           <div>
-            <span className="ficha-eyebrow">Ficha técnica · {candidato.folio}</span>
+            <span className="ficha-eyebrow">{t('ficha.eyebrow', { folio: candidato.folio })}</span>
             <h1>{candidato.nombre}</h1>
             <p>
               {candidato.cargo} · {candidato.familiaCargo}
@@ -168,31 +181,31 @@ export default function FichaCandidato() {
         </header>
 
         {/* Bloque superior compacto: datos clave + acciones rápidas */}
-        <section className="ficha-seccion ficha-datos-compactos" aria-label="Datos clave del candidato">
+        <section className="ficha-seccion ficha-datos-compactos" aria-label={t('ficha.datosAria')}>
           <div className="ficha-grid ficha-grid-compacto">
-            <Campo etiqueta="RUT">{candidato.rut}</Campo>
-            <Campo etiqueta="Correo">{candidato.correo}</Campo>
-            <Campo etiqueta="Teléfono">{candidato.telefono}</Campo>
-            <Campo etiqueta="Formación">{candidato.formacion}</Campo>
-            <Campo etiqueta="Disponibilidad">{candidato.disponibilidad}</Campo>
-            <Campo etiqueta="Años de experiencia">{candidato.aniosExperiencia}</Campo>
-            <Campo etiqueta="Fecha de postulación">
-              {formatearFecha(candidato.fechaPostulacion)}
+            <Campo etiqueta={t('ficha.rut')}>{candidato.rut}</Campo>
+            <Campo etiqueta={t('ficha.correo')}>{candidato.correo}</Campo>
+            <Campo etiqueta={t('ficha.telefono')}>{candidato.telefono}</Campo>
+            <Campo etiqueta={t('ficha.formacion')}>{candidato.formacion}</Campo>
+            <Campo etiqueta={t('ficha.disponibilidad')}>{candidato.disponibilidad}</Campo>
+            <Campo etiqueta={t('ficha.anios')}>{candidato.aniosExperiencia}</Campo>
+            <Campo etiqueta={t('ficha.fechaPostulacion')}>
+              {fechaLocalizada(candidato.fechaPostulacion, idioma)}
             </Campo>
-            <Campo etiqueta="Estado actual">{candidato.estado}</Campo>
-            <Campo etiqueta="Consentimiento">
-              {candidato.consentimiento ? 'Aceptado' : 'No registrado'}
+            <Campo etiqueta={t('ficha.estadoActual')}>{traducirEstado(candidato.estado)}</Campo>
+            <Campo etiqueta={t('ficha.consentimiento')}>
+              {candidato.consentimiento ? t('ficha.aceptado') : t('ficha.noRegistrado')}
             </Campo>
           </div>
           {candidato.motivacion && (
             <div className="ficha-texto">
-              <small>Motivación</small>
+              <small>{t('ficha.motivacion')}</small>
               <p>{candidato.motivacion}</p>
             </div>
           )}
           {candidato.observaciones && (
             <div className="ficha-texto">
-              <small>Observaciones</small>
+              <small>{t('ficha.observaciones')}</small>
               <p>{candidato.observaciones}</p>
             </div>
           )}
@@ -211,24 +224,24 @@ export default function FichaCandidato() {
               onAbrirArchivo={abrirArchivo}
             />
 
-            <section className="ficha-seccion" aria-label="Evaluación psicolaboral">
-              <h2>Evaluación psicolaboral</h2>
+            <section className="ficha-seccion" aria-label={t('ficha.evaluacionAria')}>
+              <h2>{t('ficha.evaluacion')}</h2>
               <div className="ficha-grid">
-                <Campo etiqueta="Puntaje">
-                  {Number.isFinite(candidato.puntaje) ? formatearPorcentaje(candidato.puntaje) : 'Sin evaluar'}
+                <Campo etiqueta={t('ficha.puntaje')}>
+                  {Number.isFinite(candidato.puntaje) ? formatearPorcentaje(candidato.puntaje) : t('comun.sinEvaluar')}
                 </Campo>
-                <Campo etiqueta="Idoneidad">{candidato.idoneidad}</Campo>
-                <Campo etiqueta="Evaluado por">{candidato.evaluadoPor}</Campo>
-                <Campo etiqueta="Fecha de evaluación">
-                  {formatearFecha(candidato.fechaEvaluacion)}
+                <Campo etiqueta={t('ficha.idoneidad')}>{traducirIdoneidad(candidato.idoneidad)}</Campo>
+                <Campo etiqueta={t('ficha.evaluadoPor')}>{traducirRol(candidato.evaluadoPor) ?? candidato.evaluadoPor}</Campo>
+                <Campo etiqueta={t('ficha.fechaEvaluacion')}>
+                  {fechaLocalizada(candidato.fechaEvaluacion, idioma)}
                 </Campo>
               </div>
             </section>
 
-            <section className="ficha-seccion" aria-label="Historial de etapas">
-              <h2>Historial de etapas</h2>
+            <section className="ficha-seccion" aria-label={t('ficha.historialAria')}>
+              <h2>{t('ficha.historial')}</h2>
               {historial.length === 0 ? (
-                <p className="ficha-vacio">Sin movimientos registrados.</p>
+                <p className="ficha-vacio">{t('ficha.historialVacio')}</p>
               ) : (
                 <ol className="linea-tiempo">
                   {historial.map((evento) => (
@@ -237,11 +250,11 @@ export default function FichaCandidato() {
                       <div className="linea-tiempo-contenido">
                         <strong>
                           {evento.etapaAnterior
-                            ? `${evento.etapaAnterior} → ${evento.etapaNueva}`
-                            : `Registro · ${evento.etapaNueva}`}
+                            ? `${traducirEstado(evento.etapaAnterior)} → ${traducirEstado(evento.etapaNueva)}`
+                            : t('ficha.registro', { etapa: traducirEstado(evento.etapaNueva) })}
                         </strong>
                         <small>
-                          {formatearFecha(evento.creadoEn)}
+                          {fechaLocalizada(evento.creadoEn, idioma)}
                           {evento.responsable ? ` · ${evento.responsable}` : ''}
                         </small>
                         {evento.motivo && <p>{evento.motivo}</p>}
@@ -255,7 +268,7 @@ export default function FichaCandidato() {
         </div>
 
         <footer className="ficha-pie">
-          Documento de uso interno · Generado el {formatearFecha(new Date().toISOString())}
+          {t('ficha.pie', { fecha: new Date().toLocaleDateString(idioma === 'en' ? 'en-US' : 'es-CL') })}
         </footer>
       </article>
     </div>

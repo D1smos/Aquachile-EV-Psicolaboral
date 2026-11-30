@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../../services/api.js';
 import EstadoBadge from '../../components/EstadoBadge.jsx';
+import { useIdioma } from '../../context/IdiomaContext.jsx';
+import { api } from '../../services/api.js';
 import { formatearFecha } from '../../utils/evaluacionUtils.js';
 import { esRutValido, formatearRut } from '../../utils/validaciones.js';
 
@@ -10,6 +11,7 @@ const FOLIO_REGEX = /^AQ-\d{4}-[A-F0-9]{8}$/;
 const FORM_INICIAL = { folio: '', rut: '' };
 
 export default function Consulta() {
+  const { t } = useIdioma();
   const [formulario, setFormulario] = useState(FORM_INICIAL);
   const [errores, setErrores] = useState({});
   const [resultado, setResultado] = useState(null);
@@ -29,10 +31,10 @@ export default function Consulta() {
     const fallos = {};
     const folio = formulario.folio.trim().toUpperCase();
     if (!FOLIO_REGEX.test(folio)) {
-      fallos.folio = 'Ingresa el folio completo, por ejemplo AQ-2026-ABC12345';
+      fallos.folio = t('consulta.errorFolio');
     }
     if (!esRutValido(formulario.rut)) {
-      fallos.rut = 'Ingresa un RUT válido, por ejemplo 12.345.678-5';
+      fallos.rut = t('consulta.errorRut');
     }
     setErrores(fallos);
     return Object.keys(fallos).length === 0;
@@ -64,11 +66,9 @@ export default function Consulta() {
     <div className="pagina-postulacion">
       <section className="hero-postulacion hero-consulta">
         <div className="contenedor">
-          <span className="hero-etiqueta">Seguimiento de postulación</span>
-          <h1>Consulta el estado de tu postulación</h1>
-          <p>
-            Ingresa tu folio y RUT para revisar en qué etapa se encuentra tu proceso de selección.
-          </p>
+          <span className="hero-etiqueta">{t('consulta.etiqueta')}</span>
+          <h1>{t('consulta.titulo')}</h1>
+          <p>{t('consulta.bajada')}</p>
         </div>
       </section>
 
@@ -80,12 +80,12 @@ export default function Consulta() {
                 <span className="bloque-numero">
                   <i className="bi bi-search" aria-hidden="true" />
                 </span>
-                Datos de la postulación
+                {t('consulta.datos')}
               </legend>
               <div className="rejilla-campos">
                 <div className="campo-formulario">
                   <label className="etiqueta-campo" htmlFor="consulta-folio">
-                    Folio de seguimiento
+                    {t('consulta.folio')}
                   </label>
                   <input
                     id="consulta-folio"
@@ -112,7 +112,7 @@ export default function Consulta() {
 
                 <div className="campo-formulario">
                   <label className="etiqueta-campo" htmlFor="consulta-rut">
-                    RUT registrado
+                    {t('consulta.rut')}
                   </label>
                   <input
                     id="consulta-rut"
@@ -147,25 +147,24 @@ export default function Consulta() {
 
             <div className="pie-formulario">
               <p className="nota-privacidad">
-                <i className="bi bi-shield-lock" aria-hidden="true" /> Consulta protegida: necesitas
-                el folio y el RUT con los que postulaste.
+                <i className="bi bi-shield-lock" aria-hidden="true" /> {t('consulta.protegida')}
               </p>
               <button type="submit" className="boton boton-primario" disabled={consultando}>
                 {consultando ? (
                   <>
                     <span className="spinner-border spinner-border-sm" aria-hidden="true" />{' '}
-                    Consultando…
+                    {t('consulta.consultando')}
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-search" aria-hidden="true" /> Consultar estado
+                    <i className="bi bi-search" aria-hidden="true" /> {t('consulta.consultar')}
                   </>
                 )}
               </button>
             </div>
 
             <p className="consulta-ayuda">
-              ¿Aún no has postulado? <Link to="/postulacion">Comienza tu postulación</Link>.
+              {t('consulta.ayudaPre')} <Link to="/postulacion">{t('consulta.ayudaEnlace')}</Link>.
             </p>
           </form>
         )}
@@ -176,38 +175,35 @@ export default function Consulta() {
               <span className="confirmacion-icono" aria-hidden="true">
                 <i className="bi bi-clipboard2-pulse" />
               </span>
-              <p className="consulta-eyebrow">Estado de tu postulación</p>
+              <p className="consulta-eyebrow">{t('consulta.estadoEyebrow')}</p>
               <h1>{resultado.cargo}</h1>
               <p className="confirmacion-folio">{resultado.folio}</p>
 
               <dl className="consulta-datos">
                 <div>
-                  <dt>Postulante</dt>
+                  <dt>{t('consulta.postulante')}</dt>
                   <dd>{resultado.nombre}</dd>
                 </div>
                 <div>
-                  <dt>Familia de cargo</dt>
+                  <dt>{t('consulta.familia')}</dt>
                   <dd>{resultado.familiaCargo}</dd>
                 </div>
                 <div>
-                  <dt>Fecha de postulación</dt>
+                  <dt>{t('consulta.fechaPostulacion')}</dt>
                   <dd>{formatearFecha(resultado.fechaPostulacion)}</dd>
                 </div>
                 <div>
-                  <dt>Última actualización</dt>
+                  <dt>{t('consulta.ultimaActualizacion')}</dt>
                   <dd>{formatearFecha(resultado.fechaActualizacion)}</dd>
                 </div>
               </dl>
 
               <div className="consulta-estado">
-                <span>Estado actual</span>
+                <span>{t('consulta.estadoActual')}</span>
                 <EstadoBadge estado={resultado.estado} />
               </div>
 
-              <p className="consulta-nota">
-                El equipo de Reclutamiento se contactará contigo si tu proceso avanza. Por seguridad,
-                esta consulta no muestra correo, teléfono ni resultados de evaluación.
-              </p>
+              <p className="consulta-nota">{t('consulta.nota')}</p>
 
               <div className="confirmacion-acciones">
                 <button
@@ -219,10 +215,10 @@ export default function Consulta() {
                     setErrores({});
                   }}
                 >
-                  Consultar otra postulación
+                  {t('consulta.otra')}
                 </button>
                 <Link to="/" className="boton boton-primario">
-                  Volver al inicio
+                  {t('consulta.volverInicio')}
                 </Link>
               </div>
             </div>

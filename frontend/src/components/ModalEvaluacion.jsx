@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../services/api.js';
 import { useToast } from '../context/ToastContext.jsx';
+import { useIdioma } from '../context/IdiomaContext.jsx';
 import {
   evaluarRespuestas,
   formatearFecha,
@@ -9,15 +10,6 @@ import {
 } from '../utils/evaluacionUtils.js';
 import CuestionarioEvaluacion from './CuestionarioEvaluacion.jsx';
 import EstadoBadge from './EstadoBadge.jsx';
-
-const RECOMENDACIONES = {
-  alto: 'Priorizar entrevista',
-  medio: 'Revisar brechas en entrevista',
-  bajo: 'Perfil distante del cargo',
-  'sin-datos': 'Afinidad CV ↔ cargo',
-};
-
-const recomendacionPorSemaforo = (semaforo) => RECOMENDACIONES[semaforo] ?? RECOMENDACIONES['sin-datos'];
 
 export default function ModalEvaluacion({
   candidato,
@@ -29,6 +21,9 @@ export default function ModalEvaluacion({
   guardando,
 }) {
   const { mostrarToast } = useToast();
+  const { t, traducirEstado } = useIdioma();
+  const recomendacionPorSemaforo = (semaforo) =>
+    t(`modales.recomendar${({ alto: 'Alto', medio: 'Medio', bajo: 'Bajo' })[semaforo] ?? 'SinDatos'}`);
   const [formulario, setFormulario] = useState(() => ({
     respuestas: { ...(candidato.respuestas ?? {}) },
     observaciones: candidato.observaciones ?? '',
@@ -132,7 +127,7 @@ export default function ModalEvaluacion({
 
   const guardar = () => {
     if (!validacion.valido) {
-      mostrarToast('Responde todas las preguntas antes de guardar', 'advertencia');
+      mostrarToast(t('modales.respondeTodas'), 'advertencia');
       return;
     }
     onGuardar(candidato.id, {
@@ -155,9 +150,7 @@ export default function ModalEvaluacion({
       });
       setAsistencia(datos.asistencia);
       mostrarToast(
-        datos.asistencia?.fuente === 'ia'
-          ? 'Observación asistida con IA según la evaluación actual'
-          : 'Asistencia local generada según la evaluación actual',
+        t(datos.asistencia?.fuente === 'ia' ? 'modales.toastIa' : 'modales.toastLocal'),
         'exito',
       );
       cargarRanking();
@@ -175,7 +168,7 @@ export default function ModalEvaluacion({
       return;
     }
     setFormulario((previo) => ({ ...previo, observaciones: borradorParaInsertar }));
-    mostrarToast('Observación asistida copiada, revísala antes de guardar', 'exito');
+    mostrarToast(t('modales.toastCopiada'), 'exito');
   };
 
   const archivos = candidato.archivos ?? [];
@@ -186,12 +179,12 @@ export default function ModalEvaluacion({
         className="modal-panel"
         role="dialog"
         aria-modal="true"
-        aria-label={`Evaluación de ${candidato.nombre}`}
+          aria-label={t('modales.evaluacionAria', { nombre: candidato.nombre })}
         onMouseDown={(evento) => evento.stopPropagation()}
       >
         <header className="modal-cabecera">
           <div>
-            <span className="modal-eyebrow">Folio {candidato.folio}</span>
+            <span className="modal-eyebrow">{t('modales.folio', { folio: candidato.folio })}</span>
             <h3 className="modal-titulo">{candidato.nombre}</h3>
             <p className="modal-subtitulo">
               {candidato.rut} · {candidato.cargo} · {candidato.familiaCargo}
@@ -200,7 +193,7 @@ export default function ModalEvaluacion({
           <button
             type="button"
             className="boton-icono"
-            aria-label="Cerrar evaluación"
+            aria-label={t('modales.cerrarEvaluacion')}
             onClick={onCerrar}
           >
             <i className="bi bi-x-lg" aria-hidden="true" />
@@ -210,38 +203,38 @@ export default function ModalEvaluacion({
         <div className="modal-cuerpo">
           <section className="modal-seccion banda-superior">
             <div className="cabecera-compacta">
-              <h4 className="seccion-titulo">Datos del candidato</h4>
+              <h4 className="seccion-titulo">{t('modales.datosCandidato')}</h4>
               <dl className="datos-rejilla datos-compactos">
                 <div>
-                  <dt>Correo</dt>
+                    <dt>{t('modales.correoCampo')}</dt>
                   <dd>{candidato.correo}</dd>
                 </div>
                 <div>
-                  <dt>Teléfono</dt>
+                    <dt>{t('modales.telefonoCampo')}</dt>
                   <dd>{candidato.telefono}</dd>
                 </div>
                 <div>
-                  <dt>Experiencia</dt>
-                  <dd>{candidato.aniosExperiencia} años</dd>
+                    <dt>{t('modales.experienciaCampo')}</dt>
+                    <dd>{t('comun.anos', { n: candidato.aniosExperiencia })}</dd>
                 </div>
                 <div>
-                  <dt>Formación</dt>
+                    <dt>{t('modales.formacionCampo')}</dt>
                   <dd>{candidato.formacion}</dd>
                 </div>
                 <div>
-                  <dt>Disponibilidad</dt>
+                    <dt>{t('modales.disponibilidadCampo')}</dt>
                   <dd>{candidato.disponibilidad}</dd>
                 </div>
                 <div>
-                  <dt>Postulación</dt>
+                    <dt>{t('modales.postulacionCampo')}</dt>
                   <dd>{formatearFecha(candidato.fechaPostulacion)}</dd>
                 </div>
               </dl>
 
               <div className="archivos-fila">
-                <span className="etiqueta-campo">Documentos adjuntos</span>
+                <span className="etiqueta-campo">{t('modales.documentosAdjuntos')}</span>
                 {archivos.length === 0 ? (
-                  <small className="sin-adjuntos">El candidato no adjuntó documentos.</small>
+                    <small className="sin-adjuntos">{t('modales.sinAdjuntos')}</small>
                 ) : (
                   <div className="archivos-lista">
                     {archivos.map((archivo) => (
@@ -255,15 +248,15 @@ export default function ModalEvaluacion({
                               disabled={descargando === archivo.id}
                             >
                               <i className="bi bi-file-earmark-pdf" aria-hidden="true" />
-                              Ver CV
+                              {t('modales.verCv')}
                             </button>
                             <button
                               type="button"
                               className="boton-adjunto boton-adjunto-secundario"
                               onClick={() => descargar(archivo)}
                               disabled={descargando === archivo.id}
-                              title="Descargar"
-                              aria-label="Descargar CV"
+                              title={t('comun.descargar')}
+                              aria-label={t('modales.descargarCv')}
                             >
                               <i className="bi bi-download" aria-hidden="true" />
                             </button>
@@ -287,7 +280,7 @@ export default function ModalEvaluacion({
 
               <div className="estado-fila">
                 <label className="etiqueta-campo" htmlFor="estado-proceso">
-                  Cambiar estado
+                  {t('modales.cambiarEstado')}
                 </label>
                 <select
                   id="estado-proceso-cabecera"
@@ -297,7 +290,7 @@ export default function ModalEvaluacion({
                 >
                   {estados.map((estado) => (
                     <option key={estado} value={estado}>
-                      {estado}
+                      {traducirEstado(estado)}
                     </option>
                   ))}
                 </select>
@@ -308,7 +301,7 @@ export default function ModalEvaluacion({
 
           <section className="modal-seccion banda-superior">
             <div className="seccion-cabecera">
-              <h4 className="seccion-titulo">Análisis inteligente del CV</h4>
+              <h4 className="seccion-titulo">{t('modales.analisisCv')}</h4>
               <button
                 type="button"
                 className="boton boton-secundario boton-sm"
@@ -317,17 +310,17 @@ export default function ModalEvaluacion({
               >
                 {generando ? (
                   <>
-                    <span className="spinner-border spinner-border-sm" aria-hidden="true" /> Analizando…
+                    <span className="spinner-border spinner-border-sm" aria-hidden="true" /> {t('modales.analizando')}
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-stars" aria-hidden="true" /> Generar asistencia
+                    <i className="bi bi-stars" aria-hidden="true" /> {t('modales.generarAsistencia')}
                   </>
                 )}
               </button>
             </div>
             <small className="ayuda-campo" role="note">
-              Apoyo referencial basado en el CV y la evaluación; la revisión humana obligatoria prevalece.
+              {t('modales.apoyo')}
             </small>
             {asistencia && (
               <div className="asistencia-resultado asistencia-horizontal">
@@ -341,14 +334,14 @@ export default function ModalEvaluacion({
                           style={{ width: `${Math.min(asistencia.afinidad, 100)}%` }}
                         />
                       </span>
-                      <small>{recomendacionPorSemaforo(asistencia.semaforo)}</small>
+                    <small>{recomendacionPorSemaforo(asistencia.semaforo)}</small>
                     </div>
                   ) : (
-                    <small className="sin-adjuntos">Sin CV legible para calcular afinidad.</small>
+                    <small className="sin-adjuntos">{t('modales.sinCv')}</small>
                   )}
                   {asistencia.faltantes?.length > 0 && (
                     <div className="chips">
-                      <small>Brechas:</small>
+                      <small>{t('modales.brechas')}</small>
                       {asistencia.faltantes.map((clave) => (
                         <span key={clave} className="chip chip-brecha">
                           {clave}
@@ -363,7 +356,7 @@ export default function ModalEvaluacion({
                       <p>{asistencia.datosClave.resumenEjecutivo || asistencia.resumen}</p>
                       <div className="asistencia-datos-clave-meta">
                         <span><i className="bi bi-briefcase" aria-hidden="true" /> {asistencia.datosClave.cargo || candidato.cargo}</span>
-                        <span><i className="bi bi-clock-history" aria-hidden="true" /> {asistencia.datosClave.anosExperienciaEstimados} años estimados</span>
+                        <span><i className="bi bi-clock-history" aria-hidden="true" /> {t('modales.anosEstimados', { n: asistencia.datosClave.anosExperienciaEstimados })}</span>
                       </div>
                       {asistencia.datosClave.palabrasClave?.length > 0 && (
                         <div className="chips">
@@ -379,10 +372,10 @@ export default function ModalEvaluacion({
                   {asistencia.advertenciaIA && <small>{asistencia.advertenciaIA}</small>}
                 </div>
                 <details className="asistencia-detalles">
-                  <summary>Ver criterios y alcance del análisis</summary>
+                  <summary>{t('modales.verCriterios')}</summary>
                   {asistencia.criterios_usados?.length > 0 && (
                     <div className="asistencia-datos-clave">
-                      <small>Criterios usados</small>
+                      <small>{t('modales.criterios')}</small>
                       <div className="chips">
                         {asistencia.criterios_usados.map((criterio) => (
                           <span key={criterio} className="chip chip-ok">{criterio}</span>
@@ -396,8 +389,8 @@ export default function ModalEvaluacion({
                   {ranking && ranking.total > 0 && (
                     <small className="asistencia-ranking">
                       {ranking.posicion
-                        ? `N° ${ranking.posicion} de ${ranking.total} en ${candidato.cargo} por afinidad`
-                        : `${ranking.total} ${ranking.total === 1 ? 'candidato con afinidad' : 'candidatos con afinidad'} en ${candidato.cargo}`}
+                        ? t('modales.rankingPosicion', { posicion: ranking.posicion, total: ranking.total, cargo: candidato.cargo })
+                        : t(ranking.total === 1 ? 'modales.rankingTotalUno' : 'modales.rankingTotal', { total: ranking.total, cargo: candidato.cargo })}
                     </small>
                   )}
                 </details>
@@ -408,11 +401,11 @@ export default function ModalEvaluacion({
           <div className="banda-central">
             <section className="modal-seccion">
               <div className="seccion-cabecera">
-                <h4 className="seccion-titulo">Evaluaciones</h4>
+                <h4 className="seccion-titulo">{t('modales.evaluaciones')}</h4>
                 <span className={`indicador-validacion ${validacion.valido ? 'valido' : 'pendiente'}`}>
                   {validacion.valido
-                    ? 'Completo'
-                    : `Faltan ${validacion.faltantes.length} respuesta${validacion.faltantes.length === 1 ? '' : 's'}`}
+                    ? t('modales.completo')
+                    : t(validacion.faltantes.length === 1 ? 'modales.faltanUna' : 'modales.faltan', { n: validacion.faltantes.length })}
                 </span>
               </div>
 
@@ -425,7 +418,7 @@ export default function ModalEvaluacion({
             </section>
 
             <section className="modal-seccion resumen-evaluacion">
-              <h4 className="seccion-titulo">Resultado calculado</h4>
+              <h4 className="seccion-titulo">{t('modales.resultado')}</h4>
               <div className="resumen-principal">
                 <div className="anillo-puntaje" style={{ '--puntaje': `${previsualizacion.puntaje}` }}>
                   <span>{formatearPorcentaje(previsualizacion.puntaje)}</span>
@@ -448,7 +441,7 @@ export default function ModalEvaluacion({
                 </div>
               </div>
               <div className="dictamen">
-                <span className="etiqueta-campo">Idoneidad sugerida</span>
+                <span className="etiqueta-campo">{t('modales.idoneidadSugerida')}</span>
                 <EstadoBadge idoneidad={previsualizacion.idoneidad} />
               </div>
             </section>
@@ -456,26 +449,26 @@ export default function ModalEvaluacion({
 
           <div className="banda-inferior">
             <section className="modal-seccion">
-              <h4 className="seccion-titulo">Observación asistida</h4>
+              <h4 className="seccion-titulo">{t('modales.observacion')}</h4>
               <div className="campo-filtro">
                 <label className="etiqueta-campo" htmlFor="foco-asistencia">
-                  Foco para la observación (opcional)
+                  {t('modales.foco')}
                 </label>
                 <input
                   id="foco-asistencia"
                   className="control-campo"
                   maxLength={300}
-                  placeholder="Ej. reforzar liderazgo, seguridad o trabajo en equipo"
+                  placeholder={t('modales.focoPlaceholder')}
                   value={focoAsistencia}
                   onChange={(evento) => setFocoAsistencia(evento.target.value)}
                 />
               </div>
               {asistencia && (
                 <div className="asistencia-borrador">
-                  <small>Borrador de observación guiado por la evaluación</small>
+                   <small>{t('modales.borrador')}</small>
                   <p>{borradorParaInsertar}</p>
                   <button type="button" className="boton boton-secundario boton-sm" onClick={usarBorrador}>
-                    <i className="bi bi-arrow-down-square" aria-hidden="true" /> Usar como observaciones
+                    <i className="bi bi-arrow-down-square" aria-hidden="true" /> {t('modales.usarBorrador')}
                   </button>
                 </div>
               )}
@@ -483,14 +476,14 @@ export default function ModalEvaluacion({
 
             <section className="modal-seccion">
               <label className="etiqueta-campo" htmlFor="observaciones">
-                Observaciones del evaluador
+                {t('modales.observaciones')}
               </label>
               <textarea
                 id="observaciones"
                 className="control-campo"
                 rows={3}
                 maxLength={1000}
-                placeholder="Fortalezas, riesgos y recomendaciones del proceso…"
+                placeholder={t('modales.observacionesPlaceholder')}
                 value={formulario.observaciones}
                 onChange={(evento) =>
                   setFormulario((previo) => ({ ...previo, observaciones: evento.target.value }))
@@ -499,10 +492,10 @@ export default function ModalEvaluacion({
               <small className="contador">{formulario.observaciones.length}/1000</small>
 
               <section className="modal-seccion cierre-proceso">
-                <h4 className="seccion-titulo">Cierre del proceso</h4>
+                <h4 className="seccion-titulo">{t('modales.cierre')}</h4>
                 <div className="estado-fila">
                   <label className="etiqueta-campo" htmlFor="estado-proceso">
-                    Estado del proceso
+                    {t('modales.estadoProceso')}
                   </label>
                   <select
                     id="estado-proceso"
@@ -512,7 +505,7 @@ export default function ModalEvaluacion({
                   >
                     {estados.map((estado) => (
                       <option key={estado} value={estado}>
-                        {estado}
+                        {traducirEstado(estado)}
                       </option>
                     ))}
                   </select>
@@ -521,8 +514,10 @@ export default function ModalEvaluacion({
                 <p className="nota-aprobacion">
                   <i className="bi bi-envelope-check" aria-hidden="true" />
                   <span>
-                    Si el estado cambia a <strong>Aprobado</strong>, se enviará un correo automático a{' '}
-                    {candidato.correo}.
+                    {t('modales.aprobadoAviso', { correo: candidato.correo }).replace(
+                      'Aprobado',
+                      traducirEstado('Aprobado'),
+                    )}
                   </span>
                 </p>
               </section>
@@ -532,7 +527,7 @@ export default function ModalEvaluacion({
 
         <footer className="modal-pie">
           <button type="button" className="boton boton-secundario" onClick={onCerrar}>
-            Cancelar
+            {t('comun.cancelar')}
           </button>
           <button
             type="button"
@@ -542,11 +537,11 @@ export default function ModalEvaluacion({
           >
             {guardando ? (
               <>
-                <span className="spinner-border spinner-border-sm" aria-hidden="true" /> Guardando…
+                <span className="spinner-border spinner-border-sm" aria-hidden="true" /> {t('comun.guardando')}
               </>
             ) : (
               <>
-                <i className="bi bi-save" aria-hidden="true" /> Guardar evaluación
+                <i className="bi bi-save" aria-hidden="true" /> {t('modales.guardarEvaluacion')}
               </>
             )}
           </button>

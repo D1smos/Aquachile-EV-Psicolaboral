@@ -1,11 +1,13 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useIdioma } from '../context/IdiomaContext.jsx';
 
 function PantallaCargando() {
+  const { t } = useIdioma();
   return (
     <div className="pantalla-carga" role="status" aria-live="polite">
       <div className="spinner-border text-primary" aria-hidden="true" />
-      <p>Verificando sesión…</p>
+      <p>{t('comun.verificandoSesion')}</p>
     </div>
   );
 }

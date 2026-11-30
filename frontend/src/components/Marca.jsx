@@ -1,6 +1,8 @@
 import './Marca.css';
+import { useIdioma } from '../context/IdiomaContext.jsx';
 
 export default function Marca({ compacta = false }) {
+  const { t } = useIdioma();
   return (
     <span className={`marca ${compacta ? 'marca-compacta' : ''}`}>
       <span className="marca-logo">
@@ -14,7 +16,7 @@ export default function Marca({ compacta = false }) {
       </span>
       <span className="marca-texto">
         <strong>AquaChile</strong>
-        {!compacta && <small>Evaluaciones Psicolaborales</small>}
+        {!compacta && <small>{t('comun.marca')}</small>}
       </span>
     </span>
   );

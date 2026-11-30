@@ -1,15 +1,10 @@
 import { useState } from 'react';
 import useAnalisisIA from '../../hooks/useAnalisisIA.js';
 import { solicitarAsistenciaEvaluacion } from '../../services/analisisIA.js';
+import { useIdioma } from '../../context/IdiomaContext.jsx';
 import EstadoAnalisis from './EstadoAnalisis.jsx';
 import ListaEvidencias from './ListaEvidencias.jsx';
 import TarjetaCompetencia from './TarjetaCompetencia.jsx';
-
-const ETIQUETAS_RECOMENDACION = {
-  avanzar: 'Avanzar',
-  revisar: 'Revisar',
-  descartar: 'Descartar',
-};
 
 const CLASES_RECOMENDACION = {
   avanzar: 'text-bg-success',
@@ -17,17 +12,18 @@ const CLASES_RECOMENDACION = {
   descartar: 'text-bg-secondary',
 };
 
-function Hallazgo({ item }) {
+function Hallazgo({ item, t }) {
   return (
     <article className="analisis-ia-hallazgo">
-      <strong>{item.titulo ?? 'Hallazgo'}</strong>
-      <ListaEvidencias evidencias={item.evidencia} vacio="Sin detalle adicional." />
-      {item.documento && <small>Fuente: {item.documento}</small>}
+      <strong>{item.titulo ?? t('ia.hallazgo')}</strong>
+      <ListaEvidencias evidencias={item.evidencia} vacio={t('ia.sinDetalle')} />
+      {item.documento && <small>{t('ia.fuente', { documento: item.documento })}</small>}
     </article>
   );
 }
 
 export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
+  const { t } = useIdioma();
   const {
     analisis,
     cargando,
@@ -85,13 +81,13 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
   };
 
   return (
-    <section className="analisis-ia-panel" aria-label="Análisis IA del candidato">
+    <section className="analisis-ia-panel" aria-label={t('ia.ariaPanel')}>
       <div className="analisis-ia-panel-titulo">
         <div>
           <span className="analisis-ia-eyebrow">
-            <i className="bi bi-stars" aria-hidden="true" /> Apoyo a la evaluación
+            <i className="bi bi-stars" aria-hidden="true" /> {t('ia.apoyo')}
           </span>
-          <h2>Análisis IA del currículum</h2>
+          <h2>{t('ia.titulo')}</h2>
         </div>
         {analisis && (
           <button
@@ -100,7 +96,7 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
             onClick={cargar}
             disabled={cargando}
           >
-            <i className="bi bi-arrow-clockwise" aria-hidden="true" /> Actualizar
+            <i className="bi bi-arrow-clockwise" aria-hidden="true" /> {t('comun.actualizar')}
           </button>
         )}
       </div>
@@ -108,7 +104,7 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
       {cargando && !analisis && (
         <div className="analisis-ia-estado-carga" role="status" aria-live="polite">
           <span className="spinner-border spinner-border-sm" aria-hidden="true" />
-          <span>Cargando análisis IA…</span>
+          <span>{t('ia.cargando')}</span>
         </div>
       )}
 
@@ -119,7 +115,7 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
           </span>
           {!analisis && (
             <button type="button" className="boton boton-secundario boton-sm" onClick={cargar}>
-              Reintentar
+              {t('comun.reintentar')}
             </button>
           )}
         </div>
@@ -128,7 +124,7 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
       {!cargando && !analisis && !error && (
         <div className="analisis-ia-vacio-panel">
           <i className="bi bi-robot" aria-hidden="true" />
-          <p>Todavía no hay un análisis IA para este candidato.</p>
+          <p>{t('ia.sinAnalisis')}</p>
           {puedeEvaluar ? (
             <button
               type="button"
@@ -138,16 +134,16 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
             >
               {accion === 'generar' ? (
                 <>
-                  <span className="spinner-border spinner-border-sm" aria-hidden="true" /> Generando…
+                  <span className="spinner-border spinner-border-sm" aria-hidden="true" /> {t('ia.generando')}
                 </>
               ) : (
                 <>
-                  <i className="bi bi-stars" aria-hidden="true" /> Generar análisis IA
+                  <i className="bi bi-stars" aria-hidden="true" /> {t('ia.generar')}
                 </>
               )}
             </button>
           ) : (
-            <small>La generación está disponible para el perfil evaluador.</small>
+            <small>{t('ia.soloEvaluador')}</small>
           )}
         </div>
       )}
@@ -159,8 +155,8 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
           <section className="analisis-ia-bloque analisis-ia-asistencia">
             <div className="analisis-ia-asistencia-cabecera">
               <div>
-                <h4><i className="bi bi-pencil-square" aria-hidden="true" /> Observación asistida para el informe</h4>
-                <small>Se construye con el CV y los puntajes/notas registrados para este candidato.</small>
+                <h4><i className="bi bi-pencil-square" aria-hidden="true" /> {t('ia.observacion')}</h4>
+                <small>{t('ia.observacionDetalle')}</small>
               </div>
               {puedeEvaluar && (
                 <button
@@ -171,11 +167,11 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
                 >
                   {generandoAsistencia ? (
                     <>
-                      <span className="spinner-border spinner-border-sm" aria-hidden="true" /> Generando…
+                      <span className="spinner-border spinner-border-sm" aria-hidden="true" /> {t('ia.generando')}
                     </>
                   ) : (
                     <>
-                      <i className="bi bi-stars" aria-hidden="true" /> Actualizar observación
+                      <i className="bi bi-stars" aria-hidden="true" /> {t('ia.actualizarObservacion')}
                     </>
                   )}
                 </button>
@@ -187,15 +183,15 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
             {asistencia ? (
               <div className="asistencia-resultado">
                 <span className={`chip ${asistencia.fuente === 'ia' ? 'chip-ok' : 'chip-brecha'}`}>
-                  {asistencia.fuente === 'ia' ? 'IA' : 'Asistencia local'}
+                  {asistencia.fuente === 'ia' ? 'IA' : t('modales.toastLocal')}
                 </span>
                 {asistencia.datosClave && (
                   <div className="asistencia-datos-clave">
-                    <small>Datos clave del CV</small>
+                    <small>{t('ia.datosClave')}</small>
                     <p>{asistencia.datosClave.resumenEjecutivo}</p>
                     <div className="asistencia-datos-clave-meta">
                       <span><i className="bi bi-briefcase" aria-hidden="true" /> {asistencia.datosClave.cargo || candidato.cargo}</span>
-                      <span><i className="bi bi-clock-history" aria-hidden="true" /> {asistencia.datosClave.anosExperienciaEstimados} años estimados</span>
+                      <span><i className="bi bi-clock-history" aria-hidden="true" /> {t('ia.anosEstimados', { n: asistencia.datosClave.anosExperienciaEstimados })}</span>
                     </div>
                     {asistencia.datosClave.palabrasClave?.length > 0 && (
                       <div className="chips">
@@ -213,7 +209,7 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
             ) : (
               !generandoAsistencia && (
                 <p className="analisis-ia-vacio">
-                  Pide una actualización para redactar la observación con los puntajes actuales.
+                  {t('ia.pedirActualizacion')}
                 </p>
               )
             )}
@@ -222,23 +218,23 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
           <div className="analisis-ia-grid">
             <section className="analisis-ia-bloque">
               <h4>
-                <i className="bi bi-check-circle" aria-hidden="true" /> Fortalezas
+                <i className="bi bi-check-circle" aria-hidden="true" /> {t('ia.fortalezas')}
               </h4>
               {fortalezas.length === 0 ? (
-                <p className="analisis-ia-vacio">Sin fortalezas destacadas.</p>
+                <p className="analisis-ia-vacio">{t('ia.sinFortalezas')}</p>
               ) : (
-                fortalezas.map((item, indice) => <Hallazgo item={item} key={`${item.titulo}-${indice}`} />)
+                fortalezas.map((item, indice) => <Hallazgo item={item} t={t} key={`${item.titulo}-${indice}`} />)
               )}
             </section>
 
             <section className="analisis-ia-bloque">
               <h4>
-                <i className="bi bi-exclamation-circle" aria-hidden="true" /> Brechas
+                <i className="bi bi-exclamation-circle" aria-hidden="true" /> {t('ia.brechas')}
               </h4>
               {brechas.length === 0 ? (
-                <p className="analisis-ia-vacio">Sin brechas relevantes detectadas.</p>
+                <p className="analisis-ia-vacio">{t('ia.sinBrechas')}</p>
               ) : (
-                brechas.map((item, indice) => <Hallazgo item={item} key={`${item.titulo}-${indice}`} />)
+                brechas.map((item, indice) => <Hallazgo item={item} t={t} key={`${item.titulo}-${indice}`} />)
               )}
             </section>
           </div>
@@ -246,11 +242,11 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
           <details className="analisis-ia-bloque">
             <summary>
               <h4>
-                <i className="bi bi-diagram-3" aria-hidden="true" /> Competencias
+                 <i className="bi bi-diagram-3" aria-hidden="true" /> {t('ia.competencias')}
               </h4>
             </summary>
             {competencias.length === 0 ? (
-              <p className="analisis-ia-vacio">Sin competencias evaluadas.</p>
+              <p className="analisis-ia-vacio">{t('ia.sinCompetencias')}</p>
             ) : (
               <div className="analisis-ia-competencias">
                 {competencias.map((competencia, indice) => (
@@ -266,18 +262,18 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
           <details className="analisis-ia-bloque">
             <summary>
               <h4>
-                <i className="bi bi-chat-square-quote" aria-hidden="true" /> Preguntas sugeridas para entrevista
+                 <i className="bi bi-chat-square-quote" aria-hidden="true" /> {t('ia.preguntas')}
               </h4>
             </summary>
             {preguntas.length === 0 ? (
-              <p className="analisis-ia-vacio">Sin preguntas sugeridas.</p>
+              <p className="analisis-ia-vacio">{t('ia.sinPreguntas')}</p>
             ) : (
               <ol className="analisis-ia-preguntas">
                 {preguntas.map((pregunta, indice) => (
                   <li key={`${pregunta.pregunta}-${indice}`}>
                     <strong>{pregunta.pregunta}</strong>
                     <p>{pregunta.objetivo}</p>
-                    {pregunta.competenciaId && <small>Competencia: {pregunta.competenciaId}</small>}
+                    {pregunta.competenciaId && <small>{t('ia.competencia', { id: pregunta.competenciaId })}</small>}
                   </li>
                 ))}
               </ol>
@@ -287,7 +283,7 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
           {recomendacion && (
             <div className="analisis-ia-recomendacion">
               <span className={`badge rounded-pill ${CLASES_RECOMENDACION[recomendacion.codigo] ?? 'text-bg-light'}`}>
-                Recomendación: {ETIQUETAS_RECOMENDACION[recomendacion.codigo] ?? recomendacion.codigo}
+                {t('ia.recomendacion', { valor: t(({ avanzar: 'ia.avanzar', revisar: 'ia.revisar', descartar: 'ia.descartar' })[recomendacion.codigo] ?? 'ia.revisar') })}
               </span>
               <p>{recomendacion.texto}</p>
             </div>
@@ -296,8 +292,8 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
           <div className="analisis-ia-aviso" role="note">
             <i className="bi bi-person-check" aria-hidden="true" />
             <p>
-              <strong>Borrador generado por IA sujeto a validación del evaluador.</strong>{' '}
-              No reemplaza la entrevista ni el juicio profesional.
+              <strong>{t('ia.avisoTitulo')}</strong>{' '}
+              {t('ia.avisoTexto')}
             </p>
           </div>
 
@@ -311,11 +307,11 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
               >
                 {accion === 'revisado' ? (
                   <>
-                    <span className="spinner-border spinner-border-sm" aria-hidden="true" /> Guardando…
+                    <span className="spinner-border spinner-border-sm" aria-hidden="true" /> {t('ia.guardando')}
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-check2-circle" aria-hidden="true" /> Aprobar / Marcar revisado
+                    <i className="bi bi-check2-circle" aria-hidden="true" /> {t('ia.aprobar')}
                   </>
                 )}
               </button>
@@ -325,7 +321,7 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
                 onClick={() => marcarRevision('descartado')}
                 disabled={cargando || analisis.estado === 'descartado'}
               >
-                <i className="bi bi-x-circle" aria-hidden="true" /> Descartar
+                <i className="bi bi-x-circle" aria-hidden="true" /> {t('ia.descartar')}
               </button>
               <button
                 type="button"
@@ -335,11 +331,11 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
               >
                 {accion === 'forzar' ? (
                   <>
-                    <span className="spinner-border spinner-border-sm" aria-hidden="true" /> Re-analizando…
+                    <span className="spinner-border spinner-border-sm" aria-hidden="true" /> {t('ia.reanalizando')}
                   </>
                 ) : (
                   <>
-                    <i className="bi bi-arrow-repeat" aria-hidden="true" /> Re-analizar (Forzar)
+                    <i className="bi bi-arrow-repeat" aria-hidden="true" /> {t('ia.reanalizar')}
                   </>
                 )}
               </button>

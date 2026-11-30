@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useIdioma } from '../context/IdiomaContext.jsx';
 import Marca from './Marca.jsx';
+import SelectorIdioma from './SelectorIdioma.jsx';
 
 export default function Navbar() {
   const { usuario, cerrarSesion } = useAuth();
+  const { t } = useIdioma();
   const ubicacion = useLocation();
   const [menuAbierto, setMenuAbierto] = useState(false);
 
@@ -24,7 +27,7 @@ export default function Navbar() {
         <button
           type="button"
           className="boton-menu"
-          aria-label={menuAbierto ? 'Cerrar menú' : 'Abrir menú'}
+          aria-label={menuAbierto ? t('nav.cerrarMenu') : t('nav.abrirMenu')}
           aria-expanded={menuAbierto}
           onClick={() => setMenuAbierto((abierto) => !abierto)}
         >
@@ -35,25 +38,25 @@ export default function Navbar() {
 
         <nav className={`navegacion ${menuAbierto ? 'navegacion-abierta' : ''}`}>
           <NavLink to="/" end className="enlace-nav" onClick={cerrarMenu}>
-            Inicio
+            {t('nav.inicio')}
           </NavLink>
           <NavLink to="/ofertas" className="enlace-nav" onClick={cerrarMenu}>
-            Ofertas
+            {t('nav.ofertas')}
           </NavLink>
           <NavLink to="/postulacion" className="enlace-nav" onClick={cerrarMenu}>
-            Postulación
+            {t('nav.postulacion')}
           </NavLink>
           <NavLink to="/consulta" className="enlace-nav" onClick={cerrarMenu}>
-            Consultar estado
+            {t('nav.consulta')}
           </NavLink>
 
           {usuario ? (
             <>
               <NavLink to="/dashboard" className="enlace-nav" onClick={cerrarMenu}>
-                Dashboard
+                {t('nav.dashboard')}
               </NavLink>
               <NavLink to="/documentos" className="enlace-nav" onClick={cerrarMenu}>
-                Documentos
+                {t('nav.documentos')}
               </NavLink>
               <button
                 type="button"
@@ -63,14 +66,16 @@ export default function Navbar() {
                   cerrarSesion();
                 }}
               >
-                Cerrar sesión
+                {t('nav.cerrarSesion')}
               </button>
             </>
           ) : (
             <NavLink to="/login" className="boton boton-primario boton-sm" onClick={cerrarMenu}>
-              Iniciar sesión
+              {t('nav.iniciarSesion')}
             </NavLink>
           )}
+
+          <SelectorIdioma />
         </nav>
       </div>
     </header>

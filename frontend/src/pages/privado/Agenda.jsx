@@ -3,17 +3,12 @@ import { useSearchParams } from 'react-router-dom';
 import { api } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
+import { useIdioma } from '../../context/IdiomaContext.jsx';
 import useEntrevistas from '../../hooks/useEntrevistas.js';
 import { obtenerEstadoGoogle } from '../../services/calendario.js';
 import EstadoSincronizacion from '../../components/agenda/EstadoSincronizacion.jsx';
 import ListaEntrevistas from '../../components/agenda/ListaEntrevistas.jsx';
 import ModalEntrevista from '../../components/agenda/ModalEntrevista.jsx';
-
-const RANGOS = [
-  { id: '7', etiqueta: 'Próximos 7 días' },
-  { id: '30', etiqueta: 'Próximos 30 días' },
-  { id: 'todo', etiqueta: 'Todo' },
-];
 
 const rangoDe = (rango) => {
   if (rango === 'todo') {
@@ -28,6 +23,7 @@ const rangoDe = (rango) => {
 
 export default function Agenda() {
   const { usuario } = useAuth();
+  const { t } = useIdioma();
   const { mostrarToast } = useToast();
   const puedeEvaluar = usuario?.rol === 'psicologo';
   const [parametros, setParametros] = useSearchParams();
@@ -98,12 +94,12 @@ export default function Agenda() {
     if (parametros.get('google') !== 'conectado') {
       return;
     }
-    mostrarToast('Google Calendar conectado correctamente', 'exito');
+    mostrarToast(t('agenda.toastConectado'), 'exito');
     cargarGoogle();
     const siguientes = new URLSearchParams(parametros);
     siguientes.delete('google');
     setParametros(siguientes, { replace: true });
-  }, [parametros, mostrarToast, cargarGoogle, setParametros]);
+  }, [parametros, mostrarToast, cargarGoogle, setParametros, t]);
 
   const resumen = useMemo(() => {
     const pendientes = entrevistas.filter(
@@ -145,13 +141,13 @@ export default function Agenda() {
   const borrar = async (entrevista) => {
     if (confirmandoId !== entrevista.id) {
       setConfirmandoId(entrevista.id);
-      mostrarToast('Pulsa Eliminar nuevamente para confirmar', 'info');
+      mostrarToast(t('agenda.toastConfirmar'), 'info');
       return;
     }
     setConfirmandoId(null);
     try {
       await eliminar(entrevista.id);
-      mostrarToast('Entrevista eliminada', 'exito');
+      mostrarToast(t('agenda.toastEliminada'), 'exito');
     } catch (capturado) {
       mostrarToast(capturado.message, 'error');
     }
@@ -161,7 +157,7 @@ export default function Agenda() {
     setSincronizandoId(entrevista.id);
     try {
       const datos = await sincronizar(entrevista.id);
-      mostrarToast(datos?.mensaje ?? 'Entrevista sincronizada', datos?.sincronizada ? 'exito' : 'info');
+      mostrarToast(datos?.mensaje ?? t('agenda.toastSincronizada'), datos?.sincronizada ? 'exito' : 'info');
     } catch (capturado) {
       mostrarToast(capturado.message, 'error');
     } finally {
@@ -173,13 +169,13 @@ export default function Agenda() {
     <div className="pagina-agenda">
       <header className="cabecera-dashboard">
         <div>
-          <h1>Agenda</h1>
-          <p>Coordina entrevistas psicolaborales y sincroniza los eventos con Google Calendar.</p>
+          <h1>{t('agenda.titulo')}</h1>
+          <p>{t('agenda.bajada')}</p>
         </div>
         <div className="cabecera-dashboard-acciones">
           {puedeEvaluar && (
             <button type="button" className="boton boton-primario" onClick={abrirNueva}>
-              <i className="bi bi-calendar-plus" aria-hidden="true" /> Nueva entrevista
+              <i className="bi bi-calendar-plus" aria-hidden="true" /> {t('agenda.nueva')}
             </button>
           )}
           <button
@@ -188,22 +184,22 @@ export default function Agenda() {
             onClick={() => cargar({ ...rangoDe(rango), candidatoId: filtroCandidato })}
             disabled={cargando}
           >
-            <i className="bi bi-arrow-clockwise" aria-hidden="true" /> Actualizar
+            <i className="bi bi-arrow-clockwise" aria-hidden="true" /> {t('agenda.actualizar')}
           </button>
         </div>
       </header>
 
       <div className="agenda-metricas">
         <div className="agenda-metrica">
-          <span>Entrevistas</span>
+          <span>{t('agenda.entrevistas')}</span>
           <strong>{resumen.total}</strong>
         </div>
         <div className="agenda-metrica">
-          <span>Pendientes de sync</span>
+          <span>{t('agenda.pendientes')}</span>
           <strong>{resumen.pendientes}</strong>
         </div>
         <div className="agenda-metrica">
-          <span>Con enlace Meet</span>
+          <span>{t('agenda.conMeet')}</span>
           <strong>{resumen.conMeet}</strong>
         </div>
       </div>
@@ -214,11 +210,11 @@ export default function Agenda() {
         onActualizar={cargarGoogle}
       />
 
-      <section className="panel-filtros agenda-filtros" aria-label="Filtros de agenda">
+      <section className="panel-filtros agenda-filtros" aria-label={t('agenda.filtrosAria')}>
         <div className="filtros-grid">
           <div className="campo-filtro">
             <label className="etiqueta-campo" htmlFor="agenda-rango">
-              Período
+              {t('agenda.periodo')}
             </label>
             <select
               id="agenda-rango"
@@ -226,16 +222,20 @@ export default function Agenda() {
               value={rango}
               onChange={(evento) => setRango(evento.target.value)}
             >
-              {RANGOS.map((opcion) => (
+              {[
+                { id: '7', clave: 'agenda.rango7' },
+                { id: '30', clave: 'agenda.rango30' },
+                { id: 'todo', clave: 'agenda.rangoTodo' },
+              ].map((opcion) => (
                 <option key={opcion.id} value={opcion.id}>
-                  {opcion.etiqueta}
+                  {t(opcion.clave)}
                 </option>
               ))}
             </select>
           </div>
           <div className="campo-filtro">
             <label className="etiqueta-campo" htmlFor="agenda-candidato">
-              Candidato
+              {t('agenda.candidato')}
             </label>
             <select
               id="agenda-candidato"
@@ -243,7 +243,7 @@ export default function Agenda() {
               value={filtroCandidato}
               onChange={(evento) => setFiltroCandidato(evento.target.value)}
             >
-              <option value="">Todos los candidatos</option>
+              <option value="">{t('agenda.todosCandidatos')}</option>
               {candidatos.map((candidato) => (
                 <option key={candidato.id} value={candidato.id}>
                   {candidato.nombre} · {candidato.folio}
@@ -257,7 +257,7 @@ export default function Agenda() {
       {cargando && (
         <div className="cargando-panel" role="status" aria-live="polite">
           <span className="spinner-border text-primary" aria-hidden="true" />
-          <p>Cargando agenda…</p>
+          <p>{t('agenda.cargando')}</p>
         </div>
       )}
 
@@ -271,7 +271,7 @@ export default function Agenda() {
             className="boton boton-secundario boton-sm"
             onClick={() => cargar({ ...rangoDe(rango), candidatoId: filtroCandidato })}
           >
-            Reintentar
+            {t('comun.reintentar')}
           </button>
         </div>
       )}

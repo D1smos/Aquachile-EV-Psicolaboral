@@ -3,15 +3,17 @@ import { Link } from 'react-router-dom';
 import { api } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
+import { useIdioma } from '../../context/IdiomaContext.jsx';
 import ModalTextoDocumento from '../../components/ModalTextoDocumento.jsx';
-import { formatearFecha } from '../../utils/evaluacionUtils.js';
 
 const POR_PAGINA = 15;
 const FILTROS_INICIALES = { q: '', tipo: '', desde: '', hasta: '' };
-
-const ETIQUETA_TIPO = {
-  cv: 'Currículum',
-  antecedentes: 'Antecedentes',
+const formatearFecha = (valor, idioma) => {
+  if (!valor) return '—';
+  const fecha = new Date(valor);
+  return Number.isNaN(fecha.getTime())
+    ? '—'
+    : fecha.toLocaleDateString(idioma === 'en' ? 'en-US' : 'es-CL');
 };
 
 const formatearTamano = (bytes) => {
@@ -30,6 +32,7 @@ const formatearTamano = (bytes) => {
 
 export default function Documentos() {
   const { usuario } = useAuth();
+  const { t, idioma } = useIdioma();
   const { mostrarToast } = useToast();
   const puedeEvaluar = usuario?.rol === 'psicologo';
   const [filtros, setFiltros] = useState(FILTROS_INICIALES);
@@ -96,30 +99,30 @@ export default function Documentos() {
     <div className="pagina-documentos">
       <header className="cabecera-dashboard">
         <div>
-          <h1>Documentos</h1>
-          <p>Consulta los CV y antecedentes cargados, con acceso restringido al equipo interno.</p>
+          <h1>{t('documentos.titulo')}</h1>
+          <p>{t('documentos.bajada')}</p>
         </div>
         <div className="cabecera-dashboard-acciones">
           <Link to="/dashboard" className="boton boton-secundario">
-            <i className="bi bi-arrow-left" aria-hidden="true" /> Volver al dashboard
+            <i className="bi bi-arrow-left" aria-hidden="true" /> {t('documentos.volver')}
           </Link>
         </div>
       </header>
 
-      <section className="panel-filtros" aria-label="Filtros de documentos">
+      <section className="panel-filtros" aria-label={t('documentos.filtrosAria')}>
         <div className="filtros-cabecera">
           <h2 className="filtros-titulo">
-            <i className="bi bi-funnel" aria-hidden="true" /> Filtros
+            <i className="bi bi-funnel" aria-hidden="true" /> {t('documentos.filtros')}
           </h2>
           <span className="filtros-total">
-            {datos.total} documento{datos.total === 1 ? '' : 's'}
+            {t(datos.total === 1 ? 'documentos.total' : 'documentos.totalPlural', { n: datos.total })}
           </span>
         </div>
 
         <div className="filtros-grid">
           <div className="campo-filtro">
             <label className="etiqueta-campo" htmlFor="documento-busqueda">
-              Candidato, folio o archivo
+              {t('documentos.busqueda')}
             </label>
             <div className="campo-con-icono">
               <i className="bi bi-search" aria-hidden="true" />
@@ -129,7 +132,7 @@ export default function Documentos() {
                 type="search"
                 className="control-campo"
                 maxLength={80}
-                placeholder="Buscar documento…"
+                placeholder={t('documentos.buscarPlaceholder')}
                 value={filtros.q}
                 onChange={modificarFiltro}
               />
@@ -138,7 +141,7 @@ export default function Documentos() {
 
           <div className="campo-filtro">
             <label className="etiqueta-campo" htmlFor="documento-tipo">
-              Tipo
+              {t('documentos.tipo')}
             </label>
             <select
               id="documento-tipo"
@@ -147,15 +150,15 @@ export default function Documentos() {
               value={filtros.tipo}
               onChange={modificarFiltro}
             >
-              <option value="">Todos los tipos</option>
-              <option value="cv">Currículum</option>
-              <option value="antecedentes">Antecedentes</option>
+              <option value="">{t('documentos.todosTipos')}</option>
+              <option value="cv">{t('documentos.curriculum')}</option>
+              <option value="antecedentes">{t('documentos.antecedentes')}</option>
             </select>
           </div>
 
           <div className="campo-filtro">
             <label className="etiqueta-campo" htmlFor="documento-desde">
-              Cargado desde
+              {t('documentos.desde')}
             </label>
             <input
               id="documento-desde"
@@ -169,7 +172,7 @@ export default function Documentos() {
 
           <div className="campo-filtro">
             <label className="etiqueta-campo" htmlFor="documento-hasta">
-              Hasta
+              {t('documentos.hasta')}
             </label>
             <input
               id="documento-hasta"
@@ -188,7 +191,7 @@ export default function Documentos() {
               onClick={limpiar}
               disabled={!hayFiltros}
             >
-              <i className="bi bi-arrow-counterclockwise" aria-hidden="true" /> Limpiar
+              <i className="bi bi-arrow-counterclockwise" aria-hidden="true" /> {t('documentos.limpiar')}
             </button>
           </div>
         </div>
@@ -197,7 +200,7 @@ export default function Documentos() {
       {cargando && (
         <div className="cargando-panel" role="status" aria-live="polite">
           <span className="spinner-border text-primary" aria-hidden="true" />
-          <p>Cargando documentos…</p>
+          <p>{t('documentos.cargando')}</p>
         </div>
       )}
 
@@ -207,7 +210,7 @@ export default function Documentos() {
             <i className="bi bi-exclamation-triangle" aria-hidden="true" /> {error}
           </div>
           <button type="button" className="boton boton-secundario boton-sm" onClick={cargar}>
-            Reintentar
+            {t('comun.reintentar')}
           </button>
         </div>
       )}
@@ -215,26 +218,26 @@ export default function Documentos() {
       {!cargando && !error && (
         <section className="panel-tabla">
           <div className="panel-tabla-cabecera">
-            <h2>Archivos disponibles</h2>
-            <span>Ordenados por fecha de carga, más recientes primero</span>
+            <h2>{t('documentos.disponibles')}</h2>
+            <span>{t('documentos.ordenados')}</span>
           </div>
           <div className="tabla-contenedor">
             <table className="tabla-aqua">
               <thead>
                 <tr>
-                  <th scope="col">Documento</th>
-                  <th scope="col">Candidato</th>
+                  <th scope="col">{t('documentos.documento')}</th>
+                  <th scope="col">{t('documentos.candidato')}</th>
                   <th scope="col" className="oculto-movil">
-                    Tipo
+                    {t('documentos.tipo')}
                   </th>
                   <th scope="col" className="oculto-movil">
-                    Tamaño
+                    {t('documentos.tamano')}
                   </th>
                   <th scope="col" className="oculto-movil">
-                    Cargado
+                    {t('documentos.cargado')}
                   </th>
                   <th scope="col" className="text-end">
-                    Acciones
+                    {t('documentos.acciones')}
                   </th>
                 </tr>
               </thead>
@@ -245,8 +248,8 @@ export default function Documentos() {
                       <i className="bi bi-inbox" aria-hidden="true" />
                       <p>
                         {hayFiltros
-                          ? 'No hay documentos que coincidan con los filtros.'
-                          : 'Todavía no hay documentos cargados.'}
+                          ? t('documentos.sinCoincidencias')
+                          : t('documentos.sinDocumentos')}
                       </p>
                     </td>
                   </tr>
@@ -263,21 +266,21 @@ export default function Documentos() {
                         <small className="bloque">{archivo.folio}</small>
                       </td>
                       <td className="oculto-movil">
-                        {ETIQUETA_TIPO[archivo.tipo] ?? archivo.tipo}
+                        {archivo.tipo === 'cv' ? t('documentos.curriculum') : archivo.tipo === 'antecedentes' ? t('documentos.antecedentes') : archivo.tipo}
                       </td>
                       <td className="oculto-movil">{formatearTamano(archivo.tamano)}</td>
-                      <td className="oculto-movil">{formatearFecha(archivo.creadoEn)}</td>
+                      <td className="oculto-movil">{formatearFecha(archivo.creadoEn, idioma)}</td>
                       <td>
                         <div className="acciones-tabla">
                           <button
                             type="button"
                             className="boton boton-secundario boton-sm boton-accion"
                             onClick={() => setArchivoTexto(archivo)}
-                            title="Ver texto extraído"
-                            aria-label="Ver texto extraído"
+                            title={t('documentos.verTexto')}
+                            aria-label={t('documentos.verTexto')}
                           >
                             <i className="bi bi-file-text" aria-hidden="true" />
-                            <span className="accion-etiqueta">Texto</span>
+                            <span className="accion-etiqueta">{t('documentos.texto')}</span>
                           </button>
                           <button
                             type="button"
@@ -285,7 +288,7 @@ export default function Documentos() {
                             onClick={() => abrirArchivo(archivo, 'preview')}
                           >
                             <i className="bi bi-eye" aria-hidden="true" />
-                            <span className="accion-etiqueta">Ver</span>
+                            <span className="accion-etiqueta">{t('documentos.ver')}</span>
                           </button>
                           <button
                             type="button"
@@ -293,7 +296,7 @@ export default function Documentos() {
                             onClick={() => abrirArchivo(archivo, 'download')}
                           >
                             <i className="bi bi-download" aria-hidden="true" />
-                            <span className="accion-etiqueta">Descargar</span>
+                            <span className="accion-etiqueta">{t('documentos.descargar')}</span>
                           </button>
                         </div>
                       </td>
@@ -304,17 +307,17 @@ export default function Documentos() {
             </table>
           </div>
           {totalPaginas > 1 && (
-            <nav className="paginacion" aria-label="Paginación de documentos">
+            <nav className="paginacion" aria-label={t('documentos.paginaAria')}>
               <button
                 type="button"
                 className="boton boton-secundario boton-sm"
                 onClick={() => setPagina((previa) => Math.max(1, previa - 1))}
                 disabled={pagina <= 1}
               >
-                Anterior
+                {t('comun.anterior')}
               </button>
               <span>
-                Página {pagina} de {totalPaginas}
+                {t('comun.pagina', { actual: pagina, total: totalPaginas })}
               </span>
               <button
                 type="button"
@@ -322,7 +325,7 @@ export default function Documentos() {
                 onClick={() => setPagina((previa) => Math.min(totalPaginas, previa + 1))}
                 disabled={pagina >= totalPaginas}
               >
-                Siguiente
+                {t('comun.siguiente')}
               </button>
             </nav>
           )}

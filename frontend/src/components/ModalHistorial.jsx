@@ -1,20 +1,23 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api.js';
 import { useToast } from '../context/ToastContext.jsx';
+import { useIdioma } from '../context/IdiomaContext.jsx';
 import { formatearFecha } from '../utils/evaluacionUtils.js';
 
-const textoEtapa = (evento) => {
+const textoEtapa = (evento, t, traducirEstado) => {
+  const etapaNueva = traducirEstado(evento.etapaNueva);
   if (!evento.etapaAnterior) {
-    return `Registro · ${evento.etapaNueva}`;
+    return t('modales.registro', { etapa: etapaNueva });
   }
   if (evento.etapaAnterior === evento.etapaNueva) {
-    return `Actualización de ficha · ${evento.etapaNueva}`;
+    return t('modales.actualizacion', { etapa: etapaNueva });
   }
-  return `${evento.etapaAnterior} → ${evento.etapaNueva}`;
+  return `${traducirEstado(evento.etapaAnterior)} → ${etapaNueva}`;
 };
 
 export default function ModalHistorial({ candidato, onCerrar }) {
   const { mostrarToast } = useToast();
+  const { t, traducirEstado } = useIdioma();
   const [eventos, setEventos] = useState([]);
   const [cargando, setCargando] = useState(true);
 
@@ -67,34 +70,34 @@ export default function ModalHistorial({ candidato, onCerrar }) {
         className="modal-panel"
         role="dialog"
         aria-modal="true"
-        aria-label={`Historial de ${candidato.nombre}`}
+        aria-label={t('modales.historialAria', { nombre: candidato.nombre })}
         onMouseDown={(evento) => evento.stopPropagation()}
       >
         <header className="modal-cabecera">
           <div>
-            <span className="modal-eyebrow">Folio {candidato.folio}</span>
-            <h3 className="modal-titulo">Historial de etapas</h3>
+            <span className="modal-eyebrow">{t('modales.folio', { folio: candidato.folio })}</span>
+            <h3 className="modal-titulo">{t('modales.historialTitulo')}</h3>
             <p className="modal-subtitulo">
               {candidato.nombre} · {candidato.cargo}
             </p>
           </div>
-          <button type="button" className="boton-icono" aria-label="Cerrar historial" onClick={onCerrar}>
+          <button type="button" className="boton-icono" aria-label={t('modales.cerrarHistorial')} onClick={onCerrar}>
             <i className="bi bi-x-lg" aria-hidden="true" />
           </button>
         </header>
 
         <div className="modal-cuerpo">
           {cargando ? (
-            <p className="modal-subtitulo">Cargando historial…</p>
+            <p className="modal-subtitulo">{t('modales.historialCargando')}</p>
           ) : eventos.length === 0 ? (
-            <p className="modal-subtitulo">Aún no hay movimientos registrados.</p>
+            <p className="modal-subtitulo">{t('modales.historialVacio')}</p>
           ) : (
             <ol className="linea-tiempo">
               {eventos.map((evento) => (
                 <li key={evento.id} className="linea-tiempo-item">
                   <span className="linea-tiempo-punto" aria-hidden="true" />
                   <div className="linea-tiempo-contenido">
-                    <strong>{textoEtapa(evento)}</strong>
+                    <strong>{textoEtapa(evento, t, traducirEstado)}</strong>
                     <small>
                       {formatearFecha(evento.creadoEn)}
                       {evento.responsable ? ` · ${evento.responsable}` : ''}
@@ -109,7 +112,7 @@ export default function ModalHistorial({ candidato, onCerrar }) {
 
         <footer className="modal-pie">
           <button type="button" className="boton boton-secundario" onClick={onCerrar}>
-            Cerrar
+            {t('comun.cerrar')}
           </button>
         </footer>
       </div>

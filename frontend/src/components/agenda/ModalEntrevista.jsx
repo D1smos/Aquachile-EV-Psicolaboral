@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useToast } from '../../context/ToastContext.jsx';
+import { useIdioma } from '../../context/IdiomaContext.jsx';
 
 const aInputLocal = (fecha) => {
   const datos = new Date(fecha);
@@ -46,6 +47,7 @@ export default function ModalEntrevista({
   onGuardar,
 }) {
   const { mostrarToast } = useToast();
+  const { t } = useIdioma();
   const esEdicion = Boolean(entrevista);
   const [formulario, setFormulario] = useState(() => inicial(entrevista, candidatoIdInicial));
   const [errores, setErrores] = useState({});
@@ -83,20 +85,20 @@ export default function ModalEntrevista({
   const validar = () => {
     const fallos = {};
     if (!formulario.candidatoId) {
-      fallos.candidatoId = 'Selecciona un candidato';
+      fallos.candidatoId = t('agenda.errorCandidato');
     }
     const inicio = new Date(formulario.fechaInicio);
     const fin = new Date(formulario.fechaFin);
     if (!formulario.fechaInicio || Number.isNaN(inicio.getTime())) {
-      fallos.fechaInicio = 'Indica la fecha y hora de inicio';
+      fallos.fechaInicio = t('agenda.errorInicio');
     }
     if (!formulario.fechaFin || Number.isNaN(fin.getTime())) {
-      fallos.fechaFin = 'Indica la fecha y hora de término';
+      fallos.fechaFin = t('agenda.errorFin');
     } else if (!Number.isNaN(inicio.getTime()) && fin <= inicio) {
-      fallos.fechaFin = 'El término debe ser posterior al inicio';
+      fallos.fechaFin = t('agenda.errorOrden');
     }
     if (String(formulario.notas).length > 2000) {
-      fallos.notas = 'Máximo 2000 caracteres';
+      fallos.notas = t('agenda.errorNotas');
     }
     setErrores(fallos);
     return Object.keys(fallos).length === 0;
@@ -117,7 +119,7 @@ export default function ModalEntrevista({
         lugar: formulario.lugar,
         notas: formulario.notas,
       });
-      mostrarToast(datos?.mensaje ?? 'Entrevista guardada', 'exito');
+      mostrarToast(datos?.mensaje ?? t('agenda.toastGuardada'), 'exito');
       onCerrar();
     } catch (capturado) {
       const detalle = capturado?.detalle?.map?.((item) => item.mensaje).join(' ');
@@ -138,15 +140,15 @@ export default function ModalEntrevista({
       >
         <header className="modal-cabecera">
           <div>
-            <span className="modal-eyebrow">Agenda</span>
+            <span className="modal-eyebrow">{t('agenda.modalEyebrow')}</span>
             <h3 className="modal-titulo" id="titulo-modal-entrevista">
-              {esEdicion ? 'Editar entrevista' : 'Nueva entrevista'}
+              {esEdicion ? t('agenda.modalEditar') : t('agenda.modalNueva')}
             </h3>
             <p className="modal-subtitulo">
-              Se guarda primero en la agenda local y luego se sincroniza con Google Calendar.
+              {t('agenda.modalDetalle')}
             </p>
           </div>
-          <button type="button" className="boton-icono" onClick={onCerrar} aria-label="Cerrar">
+          <button type="button" className="boton-icono" onClick={onCerrar} aria-label={t('agenda.cerrar')}>
             <i className="bi bi-x-lg" aria-hidden="true" />
           </button>
         </header>
@@ -155,7 +157,7 @@ export default function ModalEntrevista({
           <div className="rejilla-campos">
             <div>
               <label className="etiqueta-campo" htmlFor="entrevista-candidato">
-                Candidato
+                {t('agenda.candidato')}
               </label>
               <select
                 id="entrevista-candidato"
@@ -165,7 +167,7 @@ export default function ModalEntrevista({
                 onChange={modificar}
                 disabled={guardando || esEdicion}
               >
-                <option value="">Selecciona…</option>
+                <option value="">{t('agenda.selecciona')}</option>
                 {candidatos.map((candidato) => (
                   <option key={candidato.id} value={candidato.id}>
                     {candidato.nombre} · {candidato.folio}
@@ -176,7 +178,7 @@ export default function ModalEntrevista({
             </div>
             <div>
               <label className="etiqueta-campo" htmlFor="entrevista-titulo">
-                Título (opcional)
+                {t('agenda.tituloCampo')}
               </label>
               <input
                 id="entrevista-titulo"
@@ -191,7 +193,7 @@ export default function ModalEntrevista({
             </div>
             <div>
               <label className="etiqueta-campo" htmlFor="entrevista-inicio">
-                Inicio
+                {t('agenda.inicio')}
               </label>
               <input
                 id="entrevista-inicio"
@@ -206,7 +208,7 @@ export default function ModalEntrevista({
             </div>
             <div>
               <label className="etiqueta-campo" htmlFor="entrevista-fin">
-                Término
+                {t('agenda.termino')}
               </label>
               <input
                 id="entrevista-fin"
@@ -221,7 +223,7 @@ export default function ModalEntrevista({
             </div>
             <div>
               <label className="etiqueta-campo" htmlFor="entrevista-lugar">
-                Lugar o enlace (opcional)
+                {t('agenda.lugar')}
               </label>
               <input
                 id="entrevista-lugar"
@@ -236,7 +238,7 @@ export default function ModalEntrevista({
             </div>
             <div>
               <label className="etiqueta-campo" htmlFor="entrevista-notas">
-                Notas (opcional)
+                {t('agenda.notas')}
               </label>
               <textarea
                 id="entrevista-notas"
@@ -254,10 +256,10 @@ export default function ModalEntrevista({
 
           <footer className="modal-pie">
             <button type="button" className="boton boton-secundario" onClick={onCerrar} disabled={guardando}>
-              Cancelar
+              {t('comun.cancelar')}
             </button>
             <button type="submit" className="boton boton-primario" disabled={guardando}>
-              {guardando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Agendar entrevista'}
+              {guardando ? t('agenda.guardando') : esEdicion ? t('agenda.guardarCambios') : t('agenda.agendar')}
             </button>
           </footer>
         </form>

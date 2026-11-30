@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api.js';
 import { useToast } from '../context/ToastContext.jsx';
+import { useIdioma } from '../context/IdiomaContext.jsx';
 import {
   LIMITE_ARCHIVO_MB,
   archivoCvValido,
@@ -35,6 +36,7 @@ const antecedenteValido = (archivo) =>
 
 export default function ModalNuevoCandidato({ catalogo, candidatoExistente = null, onCerrar, onGuardado }) {
   const { mostrarToast } = useToast();
+  const { t, traducirMensajeValidacion } = useIdioma();
   const esEdicion = Boolean(candidatoExistente);
   const [formulario, setFormulario] = useState(() =>
     esEdicion
@@ -94,42 +96,42 @@ export default function ModalNuevoCandidato({ catalogo, candidatoExistente = nul
   const validar = () => {
     const fallos = {};
     if (String(formulario.nombre).trim().length < 4) {
-      fallos.nombre = 'Ingresa el nombre y apellido';
+      fallos.nombre = t('modales.errorNombre');
     }
     if (!esRutValido(formulario.rut)) {
-      fallos.rut = 'Ingresa un RUT válido';
+      fallos.rut = t('modales.errorRut');
     }
     if (!esCorreoValido(formulario.correo)) {
-      fallos.correo = 'Ingresa un correo electrónico válido';
+      fallos.correo = t('modales.errorCorreo');
     }
     if (!esTelefonoValido(formulario.telefono)) {
-      fallos.telefono = 'Ingresa un móvil de 9 dígitos que comience por 9';
+      fallos.telefono = t('modales.errorTelefono');
     }
     if (!formulario.familiaCargo) {
-      fallos.familiaCargo = 'Selecciona la familia del cargo';
+      fallos.familiaCargo = t('modales.errorFamilia');
     }
     if (!formulario.cargo) {
-      fallos.cargo = 'Selecciona el cargo';
+      fallos.cargo = t('modales.errorCargo');
     }
     const anios = Number(formulario.aniosExperiencia);
     if (!Number.isInteger(anios) || anios < 0 || anios > 45) {
-      fallos.aniosExperiencia = 'Indica entre 0 y 45 años';
+      fallos.aniosExperiencia = t('modales.errorAnios');
     }
     if (!formulario.formacion) {
-      fallos.formacion = 'Selecciona la formación';
+      fallos.formacion = t('modales.errorFormacion');
     }
     if (!formulario.disponibilidad) {
-      fallos.disponibilidad = 'Selecciona la disponibilidad';
+      fallos.disponibilidad = t('modales.errorDisponibilidad');
     }
     if (String(formulario.motivacion ?? '').length > 500) {
-      fallos.motivacion = 'Máximo 500 caracteres';
+      fallos.motivacion = t('modales.errorMotivacion');
     }
     if (cv && !archivoCvValido(cv)) {
-      fallos.cv = 'El CV debe ser PDF, DOC o DOCX de hasta 5 MB';
+      fallos.cv = t('modales.errorCv');
     }
     const malos = antecedentes.filter((archivo) => !antecedenteValido(archivo));
     if (malos.length > 0) {
-      fallos.antecedentes = 'Solo PDF, DOC, DOCX o XLSX de hasta 5 MB';
+      fallos.antecedentes = t('modales.errorAntecedentes');
     }
     setErrores(fallos);
     return Object.keys(fallos).length === 0;
@@ -183,7 +185,7 @@ export default function ModalNuevoCandidato({ catalogo, candidatoExistente = nul
         disabled={enviando}
         {...props}
       />
-      {errores[nombre] && <p className="error-campo">{errores[nombre]}</p>}
+      {errores[nombre] && <p className="error-campo">{traducirMensajeValidacion(errores[nombre])}</p>}
     </div>
   );
 
@@ -193,42 +195,42 @@ export default function ModalNuevoCandidato({ catalogo, candidatoExistente = nul
         className="modal-panel"
         role="dialog"
         aria-modal="true"
-        aria-label="Registrar candidato manualmente"
+        aria-label={t('modales.ariaRegistrar')}
         onMouseDown={(evento) => evento.stopPropagation()}
       >
         <header className="modal-cabecera">
           <div>
-            <span className="modal-eyebrow">Registro interno</span>
-            <h3 className="modal-titulo">{esEdicion ? 'Editar candidato' : 'Nuevo candidato'}</h3>
+            <span className="modal-eyebrow">{t('modales.registroInterno')}</span>
+            <h3 className="modal-titulo">{esEdicion ? t('modales.editarCandidato') : t('modales.nuevoCandidato')}</h3>
             <p className="modal-subtitulo">
               {esEdicion
-                ? `Folio ${candidatoExistente.folio}`
-                : 'El CV es opcional en el registro manual'}
+                ? t('modales.folio', { folio: candidatoExistente.folio })
+                : t('modales.cvOpcional')}
             </p>
           </div>
-          <button type="button" className="boton-icono" aria-label="Cerrar registro" onClick={onCerrar}>
+          <button type="button" className="boton-icono" aria-label={t('modales.cerrarRegistro')} onClick={onCerrar}>
             <i className="bi bi-x-lg" aria-hidden="true" />
           </button>
         </header>
 
         <form className="modal-cuerpo" onSubmit={enviar} noValidate>
           <div className="rejilla-campos">
-            {campo('nombre', 'Nombre y apellido', 'text', { maxLength: 80 })}
-            {campo('rut', 'RUT', 'text', {
+            {campo('nombre', t('modales.nombre'), 'text', { maxLength: 80 })}
+            {campo('rut', t('postulacion.rut'), 'text', {
               placeholder: '12.345.678-5',
               inputMode: 'text',
               autoCapitalize: 'characters',
               spellCheck: false,
               maxLength: 12,
             })}
-            {campo('correo', 'Correo electrónico', 'email', { maxLength: 120 })}
-            {campo('telefono', 'Teléfono móvil', 'tel', {
+            {campo('correo', t('modales.correo'), 'email', { maxLength: 120 })}
+            {campo('telefono', t('modales.telefono'), 'tel', {
               placeholder: '9 1234 5678',
               maxLength: 12,
             })}
             <div>
               <label className="etiqueta-campo" htmlFor="nuevo-familiaCargo">
-                Familia del cargo
+                {t('modales.familiaCargo')}
               </label>
               <select
                 id="nuevo-familiaCargo"
@@ -238,18 +240,18 @@ export default function ModalNuevoCandidato({ catalogo, candidatoExistente = nul
                 onChange={modificar}
                 disabled={enviando}
               >
-                <option value="">Selecciona…</option>
+                <option value="">{t('comun.selecciona')}</option>
                 {familias.map((familia) => (
                   <option key={familia} value={familia}>
                     {familia}
                   </option>
                 ))}
               </select>
-              {errores.familiaCargo && <p className="error-campo">{errores.familiaCargo}</p>}
+              {errores.familiaCargo && <p className="error-campo">{traducirMensajeValidacion(errores.familiaCargo)}</p>}
             </div>
             <div>
               <label className="etiqueta-campo" htmlFor="nuevo-cargo">
-                Cargo
+                {t('modales.cargo')}
               </label>
               <select
                 id="nuevo-cargo"
@@ -259,19 +261,19 @@ export default function ModalNuevoCandidato({ catalogo, candidatoExistente = nul
                 onChange={modificar}
                 disabled={enviando || cargos.length === 0}
               >
-                <option value="">Selecciona…</option>
+                <option value="">{t('comun.selecciona')}</option>
                 {cargos.map((cargo) => (
                   <option key={cargo} value={cargo}>
                     {cargo}
                   </option>
                 ))}
               </select>
-              {errores.cargo && <p className="error-campo">{errores.cargo}</p>}
+              {errores.cargo && <p className="error-campo">{traducirMensajeValidacion(errores.cargo)}</p>}
             </div>
-            {campo('aniosExperiencia', 'Años de experiencia', 'number', { min: 0, max: 45 })}
+            {campo('aniosExperiencia', t('modales.aniosExperiencia'), 'number', { min: 0, max: 45 })}
             <div>
               <label className="etiqueta-campo" htmlFor="nuevo-formacion">
-                Formación
+                {t('modales.formacion')}
               </label>
               <select
                 id="nuevo-formacion"
@@ -281,18 +283,18 @@ export default function ModalNuevoCandidato({ catalogo, candidatoExistente = nul
                 onChange={modificar}
                 disabled={enviando}
               >
-                <option value="">Selecciona…</option>
+                <option value="">{t('comun.selecciona')}</option>
                 {(catalogo?.formaciones ?? []).map((formacion) => (
                   <option key={formacion} value={formacion}>
                     {formacion}
                   </option>
                 ))}
               </select>
-              {errores.formacion && <p className="error-campo">{errores.formacion}</p>}
+              {errores.formacion && <p className="error-campo">{traducirMensajeValidacion(errores.formacion)}</p>}
             </div>
             <div>
               <label className="etiqueta-campo" htmlFor="nuevo-disponibilidad">
-                Disponibilidad
+                {t('modales.disponibilidad')}
               </label>
               <select
                 id="nuevo-disponibilidad"
@@ -302,18 +304,18 @@ export default function ModalNuevoCandidato({ catalogo, candidatoExistente = nul
                 onChange={modificar}
                 disabled={enviando}
               >
-                <option value="">Selecciona…</option>
+                <option value="">{t('comun.selecciona')}</option>
                 {(catalogo?.disponibilidades ?? []).map((disponibilidad) => (
                   <option key={disponibilidad} value={disponibilidad}>
                     {disponibilidad}
                   </option>
                 ))}
               </select>
-              {errores.disponibilidad && <p className="error-campo">{errores.disponibilidad}</p>}
+              {errores.disponibilidad && <p className="error-campo">{traducirMensajeValidacion(errores.disponibilidad)}</p>}
             </div>
             <div>
               <label className="etiqueta-campo" htmlFor="nuevo-motivacion">
-                Motivación (opcional)
+                {t('modales.motivacion')}
               </label>
               <textarea
                 id="nuevo-motivacion"
@@ -325,13 +327,13 @@ export default function ModalNuevoCandidato({ catalogo, candidatoExistente = nul
                 onChange={modificar}
                 disabled={enviando}
               />
-              {errores.motivacion && <p className="error-campo">{errores.motivacion}</p>}
+              {errores.motivacion && <p className="error-campo">{traducirMensajeValidacion(errores.motivacion)}</p>}
             </div>
             {!esEdicion && (
               <>
                 <div>
                   <label className="etiqueta-campo" htmlFor="nuevo-cv">
-                    CV (opcional)
+                    {t('modales.cv')}
                   </label>
               <input
                 id="nuevo-cv"
@@ -341,11 +343,11 @@ export default function ModalNuevoCandidato({ catalogo, candidatoExistente = nul
                 onChange={(evento) => setCv(evento.target.files?.[0] ?? null)}
                 disabled={enviando}
               />
-              {errores.cv && <p className="error-campo">{errores.cv}</p>}
+              {errores.cv && <p className="error-campo">{traducirMensajeValidacion(errores.cv)}</p>}
             </div>
             <div>
               <label className="etiqueta-campo" htmlFor="nuevo-antecedentes">
-                Antecedentes (opcional)
+                {t('modales.antecedentes')}
               </label>
               <input
                 id="nuevo-antecedentes"
@@ -356,7 +358,7 @@ export default function ModalNuevoCandidato({ catalogo, candidatoExistente = nul
                 onChange={(evento) => setAntecedentes([...(evento.target.files ?? [])])}
                 disabled={enviando}
               />
-              {errores.antecedentes && <p className="error-campo">{errores.antecedentes}</p>}
+              {errores.antecedentes && <p className="error-campo">{traducirMensajeValidacion(errores.antecedentes)}</p>}
             </div>
               </>
             )}
@@ -364,10 +366,10 @@ export default function ModalNuevoCandidato({ catalogo, candidatoExistente = nul
 
           <footer className="modal-pie">
             <button type="button" className="boton boton-secundario" onClick={onCerrar} disabled={enviando}>
-              Cancelar
+              {t('comun.cancelar')}
             </button>
             <button type="submit" className="boton boton-primario" disabled={enviando}>
-              {enviando ? 'Guardando…' : esEdicion ? 'Guardar cambios' : 'Registrar candidato'}
+              {enviando ? t('comun.guardando') : esEdicion ? t('modales.guardarCambios') : t('modales.registrar')}
             </button>
           </footer>
         </form>

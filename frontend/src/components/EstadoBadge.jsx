@@ -1,3 +1,5 @@
+import { useIdioma } from '../context/IdiomaContext.jsx';
+
 const CLASES_ESTADO = {
   Pendiente: 'estado-pendiente',
   'En Proceso': 'estado-proceso',
@@ -12,11 +14,13 @@ const CLASES_IDONEIDAD = {
 };
 
 export default function EstadoBadge({ estado, idoneidad }) {
+  const { traducirEstado, traducirIdoneidad } = useIdioma();
+
   if (idoneidad) {
     const clase = CLASES_IDONEIDAD[idoneidad] ?? 'estado-proceso';
-    return <span className={`estado-badge ${clase}`}>{idoneidad}</span>;
+    return <span className={`estado-badge ${clase}`}>{traducirIdoneidad(idoneidad)}</span>;
   }
 
   const clase = CLASES_ESTADO[estado] ?? CLASES_ESTADO.Pendiente;
-  return <span className={`estado-badge ${clase}`}>{estado ?? 'Pendiente'}</span>;
+  return <span className={`estado-badge ${clase}`}>{traducirEstado(estado ?? 'Pendiente')}</span>;
 }
