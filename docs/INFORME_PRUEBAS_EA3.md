@@ -21,8 +21,9 @@ La cobertura backend se genera en `backend/cobertura/`; la cobertura frontend, e
 
 | Proyecto | Pruebas aprobadas | Cobertura de líneas |
 |---|---:|---:|
-| Backend | 48/48 | 86,40 % |
-| Frontend | 74/74 | 88,36 % |
+| Backend (`node:test` + c8) | 245/245 | 85,5 % |
+| Frontend (`Vitest` + RTL + `user-event`) | 108/108 (29 archivos) | 86,27 % |
+| **Total** | **353/353 (0 fallos)** | — |
 
 Ambas coberturas superan el objetivo de 85 % de líneas. Los porcentajes corresponden al reporte de cobertura obtenido con los comandos anteriores en esta versión del proyecto; pueden variar si se modifica el código o el conjunto de pruebas.
 

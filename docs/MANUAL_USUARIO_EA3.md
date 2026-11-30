@@ -22,9 +22,9 @@ Estos valores son propuestas de demostración, no credenciales activas del repos
 3. Abra una oferta para revisar cargo, categoría, ubicación, modalidad, fecha, cupos, descripción, funciones, requisitos, beneficios y sueldo.
 4. Seleccione **Postular** para iniciar el formulario con el cargo de la oferta precargado.
 
-`[CAPTURA: listado público de ofertas con búsqueda y filtros aplicados]`
+![Listado público de ofertas con búsqueda y filtros aplicados](./capturas/01_listado_ofertas_publico.png)
 
-`[CAPTURA: detalle completo de oferta y botón Postular]`
+![Detalle completo de oferta y botón Postular](./capturas/02_detalle_oferta_publico.png)
 
 ## 2. Formulario y CV ficticio
 
@@ -33,9 +33,9 @@ Estos valores son propuestas de demostración, no credenciales activas del repos
 3. Envíe el formulario. Revise los errores en pantalla si falta información o un dato no cumple el formato.
 4. Al registrar la postulación, anote el folio de demostración. La consulta pública de seguimiento solicita folio y RUT.
 
-`[CAPTURA: formulario completo con cargo precargado y CV ficticio seleccionado]`
+![Formulario completo con cargo precargado y CV ficticio seleccionado](./capturas/03_formulario_postulacion_cv.png)
 
-`[CAPTURA: confirmación de postulación y folio ficticio]`
+![Confirmación de postulación y folio ficticio](./capturas/04_confirmacion_postulacion_folio.png)
 
 ## 3. Acceso interno y cierre de sesión
 
@@ -44,9 +44,9 @@ Estos valores son propuestas de demostración, no credenciales activas del repos
 3. Para comprobar autorización, ingrese al panel y luego use **Cerrar sesión** desde la navegación interna. La aplicación elimina la sesión local y vuelve a solicitar autenticación para rutas protegidas.
 4. El rol analista puede revisar y exportar información, pero no editar ni evaluar. El evaluador/psicólogo sí puede realizar esas acciones.
 
-`[CAPTURA: formulario de login con datos ficticios ocultando la contraseña]`
+![Formulario de login con datos ficticios y contraseña oculta](./capturas/05_login_evaluadores.png)
 
-`[CAPTURA: panel autenticado y opción Cerrar sesión]`
+![Panel autenticado y opción Cerrar sesión](./capturas/06_panel_autenticado_logout.png)
 
 ## 4. Gestión de ofertas
 
@@ -55,9 +55,9 @@ Estos valores son propuestas de demostración, no credenciales activas del repos
 3. Guarde para crear la oferta en borrador. Use **Editar** para modificar sus datos.
 4. Seleccione **Publicar** para mostrarla en el portal público; use **Despublicar** para volver a borrador. La opción de estado también permite cerrar una oferta desde la API.
 
-`[CAPTURA: sección de gestión con ofertas publicadas y en borrador]`
+![Sección de gestión con ofertas publicadas y en borrador](./capturas/07_gestion_ofertas.png)
 
-`[CAPTURA: formulario de oferta nueva o edición]`
+![Formulario de oferta nueva o edición](./capturas/08_formulario_oferta.png)
 
 ## 5. Dashboard, evaluación y asistencia IA
 
@@ -67,13 +67,13 @@ Estos valores son propuestas de demostración, no credenciales activas del repos
 4. Los estados válidos son **Pendiente**, **En Proceso**, **Aprobado** y **Rechazado**. **Aprobado** o **Rechazado** representan cierre del proceso; “Finalizada” no es un estado literal implementado.
 5. **Generar asistencia** analiza coincidencias textuales de cargo/familia y CV si se puede leer. Revise los criterios y las limitaciones y trate el borrador como insumo. La revisión profesional es obligatoria; el sistema no descarta candidatos automáticamente.
 
-`[CAPTURA: Dashboard con búsqueda, filtros y estados de candidatos ficticios]`
+![Dashboard con búsqueda, filtros y estados de candidatos ficticios](./capturas/09_dashboard_candidatos.png)
 
-`[CAPTURA: ficha de evaluación con botón de descarga privada del CV]`
+![Ficha de evaluación con botón de descarga privada del CV](./capturas/10_ficha_evaluacion_cv.png)
 
-`[CAPTURA: cuestionario, resultado y control de estado del proceso]`
+![Cuestionario, resultado y control de estado del proceso](./capturas/11_cuestionario_estado.png)
 
-`[CAPTURA: apoyo IA con criterios, limitaciones y aviso de revisión humana obligatoria]`
+![Apoyo IA con criterios, limitaciones y aviso de revisión humana obligatoria](./capturas/12_apoyo_ia_revision_humana.png)
 
 ## Cierre de la demostración
 
