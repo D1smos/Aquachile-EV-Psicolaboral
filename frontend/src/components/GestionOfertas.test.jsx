@@ -1,76 +1,122 @@
-import { describe, test, expect, beforeEach, afterEach } from "vitest";
-import { render, screen } from '@testing-library/react';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import GestionOfertas from '../components/GestionOfertas.jsx';
+import GestionOfertas from './GestionOfertas.jsx';
+
+const mocks = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+  put: vi.fn(),
+  patch: vi.fn(),
+  eliminar: vi.fn(),
+}));
+
+vi.mock('../services/api.js', () => ({
+  api: {
+    get: mocks.get,
+    post: mocks.post,
+    put: mocks.put,
+    patch: mocks.patch,
+    eliminar: mocks.eliminar,
+  },
+}));
+
+const OFERTAS = [
+  {
+    id: 'o1',
+    titulo: 'Operador Acuícola',
+    categoria: 'Producción',
+    ubicacion: 'Puerto Montt',
+    modalidad: 'Presencial',
+    cupos: 2,
+    estado: 'publicada',
+    fechaPublicacion: '2026-01-10',
+  },
+  {
+    id: 'o2',
+    titulo: 'Analista de Calidad',
+    categoria: 'Calidad',
+    ubicacion: 'Santiago',
+    modalidad: 'Híbrida',
+    cupos: 1,
+    estado: 'borrador',
+  },
+];
+
+const renderGestion = () =>
+  render(
+    <MemoryRouter>
+      <GestionOfertas mostrarToast={vi.fn()} />
+    </MemoryRouter>,
+  );
 
 describe('GestionOfertas', () => {
+  afterEach(cleanup);
+
   beforeEach(() => {
-    // Configurar usuario analista para ver opciones de gestión
-    Object.defineProperty(localStorage, 'getItem', {
-      writable: true,
-      value: (key) => {
-        if (key === 'jwt_token') return JSON.stringify({ rol: 'ROL_ANALISTA' });
-        return null;
-      },
-    });
+    mocks.get.mockReset();
+    mocks.post.mockReset();
+    mocks.put.mockReset();
+    mocks.patch.mockReset();
+    mocks.eliminar.mockReset();
+    mocks.get.mockResolvedValue({ ofertas: OFERTAS });
+    mocks.post.mockResolvedValue({ ok: true });
+    mocks.put.mockResolvedValue({ ok: true });
+    mocks.patch.mockResolvedValue({ ok: true });
+    mocks.eliminar.mockResolvedValue({ ok: true });
   });
 
-  test('muestra opciones de creación solo para ROL_ANALISTA', () => {
-    render(
-      <MemoryRouter>
-        <GestionOfertas />
-      </MemoryRouter>
-    );
+  test('lista las ofertas cargadas desde la API', async () => {
+    renderGestion();
 
-    // Para ROL_ANALISTA, debería ver el formulario de creación
-    const form = screen.getByRole('form', { name: /oferta-form-admin/i });
-    assert.ok(form, 'debe mostrar formulario de creación para ROL_ANALISTA');
+    expect(await screen.findByText('Operador Acuícola')).toBeInTheDocument();
+    expect(screen.getByText('Analista de Calidad')).toBeInTheDocument();
+    expect(mocks.get).toHaveBeenCalledWith('/ofertas');
   });
 
-  test('oculta opciones de creación para ROL_EVALUADOR', () => {
-    // Configurar evaluador
-    Object.defineProperty(localStorage, 'getItem', {
-      writable: true,
-      value: (key) => {
-        if (key === 'jwt_token') return JSON.stringify({ rol: 'ROL_EVALUADOR' });
-        return null;
-      },
-    });
+  test('filtra las ofertas publicadas', async () => {
+    const user = userEvent.setup();
+    renderGestion();
+    await screen.findByText('Operador Acuícola');
 
-    render(<GestionOfertas />);
+    await user.click(screen.getByRole('button', { name: 'Publicadas' }));
 
-    // Para ROL_EVALUADOR, el formulario debe estar oculto
-    const form = screen.getByRole('form', { name: /oferta-form-admin/i });
-    const oculto = !form;
-    assert.ok(oculto, 'debe ocultar formulario para ROL_EVALUADOR');
+    expect(screen.getByText('Operador Acuícola')).toBeInTheDocument();
+    expect(screen.queryByText('Analista de Calidad')).not.toBeInTheDocument();
   });
 
-  test('validación de campos requeridos en formulario', () => {
-    // Configurar analista y renderizar
-    render(<GestionOfertas />);
+  test('abre y cancela el formulario de nueva oferta', async () => {
+    const user = userEvent.setup();
+    renderGestion();
+    await screen.findByText('Operador Acuícola');
 
-    const userEvent = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /Nueva oferta/i }));
+    expect(screen.getByLabelText('Cargo')).toBeInTheDocument();
 
-    // Llenar algunos campos y intentar submit
-    const tituloInput = screen.getByLabelText(/Cargo/i);
-    await userEvent.type(tituloInput, 'Desarrollador Node');
-
-    const modalidadSelect = screen.getByLabelText(/Modalidad/i);
-    userEvent.selectOptions(modalidadSelect, 'Híbrida');
-
-    // Submeter formulario
-    // ... (dependiendo de la implementación real)
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByLabelText('Cargo')).not.toBeInTheDocument();
   });
 
-  test('estados de evaluación homologados', () => {
-    // Los estados deben ser solo: Pendiente, En proceso, Finalizada
-    const estadosValidos = ['Pendiente', 'En proceso', 'Finalizada'];
+  test('carga los datos de una oferta al editarla', async () => {
+    const user = userEvent.setup();
+    renderGestion();
+    await screen.findByText('Operador Acuícola');
 
-    // Verificar que el componente muestra estos estados
-    render(<GestionOfertas />);
+    await user.click(screen.getAllByRole('button', { name: 'Editar' })[0]);
 
-    const estadosElementos = screen.getAllByText(/Pendiente|En proceso|Finalizada/i);
-    assert.ok(estadosElementos.length > 0, 'debe mostrar estados de evaluación');
+    expect(screen.getByLabelText('Cargo')).toHaveValue('Operador Acuícola');
+    expect(screen.getByLabelText('Categoría')).toHaveValue('Producción');
+  });
+
+  test('elimina una oferta y recarga la lista', async () => {
+    const user = userEvent.setup();
+    renderGestion();
+    await screen.findByText('Operador Acuícola');
+
+    await user.click(screen.getAllByRole('button', { name: 'Eliminar' })[0]);
+
+    await waitFor(() => expect(mocks.eliminar).toHaveBeenCalledWith('/ofertas/o1'));
+    await waitFor(() => expect(mocks.get).toHaveBeenCalledTimes(2));
   });
 });

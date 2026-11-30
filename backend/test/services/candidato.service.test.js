@@ -18,8 +18,8 @@ process.env.RESEND_API_KEY = '';
 process.env.RESEND_ENCARGADO_EMAIL = 'evaluador@audit.cl';
 
 const { inicializarBaseDatos } = await import('../../src/services/seed.service.js');
-const { crearPostulacion } = await import('../src/services/candidato.service.js');
-const { cerrarBaseDatos } = await import('../src/config/sqlite.js');
+const { crearPostulacion } = await import('../../src/services/candidato.service.js');
+const { cerrarBaseDatos } = await import('../../src/config/sqlite.js');
 
 await inicializarBaseDatos();
 
@@ -67,9 +67,10 @@ test('crea un candidato y devuelve su información', async () => {
 
 test('edita un candidato con campos parciales', async () => {
   const candidato = await crearCandidatoUniq(1);
-  const { actualizarCandidato } = await import('../src/services/candidato.service.js');
+  const { editarCandidato } = await import('../../src/services/candidato.service.js');
   try {
-    const resultado = await actualizarCandidato(candidato.id, {
+    const resultado = await editarCandidato(candidato.id, {
+      ...candidato,
       nombre: 'Candidato Actualizado',
     });
     assert.ok(resultado.id);
@@ -90,9 +91,9 @@ test('resumenSeguimiento formatea los datos correctamente', async () => {
 
 test('consultarPostulacionPublica validacion exitosa', async () => {
   const candidato = await crearCandidatoUniq(1);
-  const { consultarPostulacionPublica } = await import('../src/services/candidato.service.js');
+  const { consultarPostulacionPublica } = await import('../../src/services/candidato.service.js');
   try {
-    const resultado = await consultarPostulacionPublica(candidato.rut, candidato.correo);
+    const resultado = await consultarPostulacionPublica(candidato.folio, candidato.rut);
     assert.ok(resultado);
   } catch (error) {
     throw error;
@@ -102,8 +103,8 @@ test('consultarPostulacionPublica validacion exitosa', async () => {
 // Tests originales que ya no deberian fallar por 409
 test('edita un candidato con todos los campos', async () => {
   const candidato = await crearCandidatoUniq(1);
-  const { actualizarCandidato } = await import('../src/services/candidato.service.js');
-  const resultado = await actualizarCandidato(candidato.id, {
+  const { editarCandidato } = await import('../../src/services/candidato.service.js');
+  const resultado = await editarCandidato(candidato.id, {
     nombre: 'Candidato Actualizado',
     rut: candidato.rut,
     correo: candidato.correo,
@@ -121,15 +122,15 @@ test('edita un candidato con todos los campos', async () => {
 
 test('elimina un candidato', async () => {
   const candidato = await crearCandidatoUniq(1);
-  const { eliminarCandidato } = await import('../src/services/candidato.service.js');
+  const { eliminarCandidato } = await import('../../src/services/candidato.service.js');
   const resultado = await eliminarCandidato(candidato.id);
   assert.ok(resultado.id);
 });
 
 test('editarCandidato lanza ErrorHttp si candidato no existe', async () => {
-  const { actualizarCandidato } = await import('../src/services/candidato.service.js');
+  const { editarCandidato } = await import('../../src/services/candidato.service.js');
   await assert.rejects(
-    () => actualizarCandidato('non-existent-id', { nombre: 'test' }),
+    () => editarCandidato('non-existent-id', { nombre: 'test' }),
     (err) => err.codigo === 404,
   );
 });

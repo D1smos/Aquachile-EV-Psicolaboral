@@ -1,91 +1,96 @@
-import { describe, test, expect, beforeEach, afterEach } from "vitest";
-import { render, screen } from '@testing-library/react';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AuthProvider } from './AuthContext.jsx';
-import { act } from 'react';
+import { AuthProvider, useAuth } from './AuthContext.jsx';
+import { ToastProvider } from './ToastContext.jsx';
+
+const mocks = vi.hoisted(() => ({
+  post: vi.fn(),
+  get: vi.fn(),
+}));
+
+vi.mock('../services/api.js', () => ({
+  api: { post: mocks.post, get: mocks.get },
+  guardarToken: (token) => localStorage.setItem('aquachile_token', token),
+  limpiarToken: () => localStorage.removeItem('aquachile_token'),
+  obtenerToken: () => localStorage.getItem('aquachile_token'),
+}));
+
+function Consumidor() {
+  const { usuario, autenticado, iniciarSesion, cerrarSesion } = useAuth();
+  return (
+    <div>
+      <span data-testid="estado">{autenticado ? 'autenticado' : 'anonimo'}</span>
+      <span data-testid="nombre">{usuario?.nombre ?? ''}</span>
+      <button
+        type="button"
+        onClick={() => iniciarSesion({ email: 'ana@aquachile.cl', password: 'secreta' })}
+      >
+        Entrar
+      </button>
+      <button type="button" onClick={cerrarSesion}>
+        Salir
+      </button>
+    </div>
+  );
+}
+
+const renderAuth = () =>
+  render(
+    <ToastProvider>
+      <AuthProvider>
+        <Consumidor />
+      </AuthProvider>
+    </ToastProvider>,
+  );
 
 describe('AuthContext', () => {
+  afterEach(cleanup);
+
   beforeEach(() => {
-    // Limpiar localStorage antes de cada test
     localStorage.clear();
+    mocks.post.mockReset();
+    mocks.get.mockReset();
   });
 
-  test('login exitoso guarda JWT en localStorage y actualiza usuario', async () => {
-    const userEvent = userEvent.setup();
+  test('login exitoso guarda token y usuario', async () => {
+    const user = userEvent.setup();
+    mocks.post.mockResolvedValue({
+      token: 'jwt-123',
+      usuario: { id: 'u1', nombre: 'Ana Pérez', rol: 'analista' },
+    });
 
-    render(
-      <AuthProvider>
-        <div>
-          <input
-            data-testid="login-email"
-            id="email"
-            type="email"
-            placeholder="Email"
-          />
-          <input
-            data-testid="login-password"
-            id="password"
-            type="password"
-            placeholder="Password"
-          />
-          <button data-testid="login-button">Iniciar sesión</button>
-        </div>
-      </AuthProvider>,
-    );
+    renderAuth();
+    await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    // Simular login
-    await userEvent.type('#email', 'evaluador@aquachile.cl');
-    await userEvent.type('#password', 'AquaChile2026!');
-    await userEvent.click('[data-testid="login-button"]');
-
-    // Verificar que el token fue guardado
-    const token = localStorage.getItem('jwt_token');
-    assert.ok(token, 'debe guardar token en localStorage');
-
-    // Verificar que el usuario está en el contexto
-    // (en un test real usaríamos useContext, aquí verificamos el storage)
-    assert.equal(token, 'mock-token-or-real-jwt');
+    await waitFor(() => expect(screen.getByTestId('nombre')).toHaveTextContent('Ana Pérez'));
+    expect(screen.getByTestId('estado')).toHaveTextContent('autenticado');
+    expect(localStorage.getItem('aquachile_token')).toBe('jwt-123');
+    expect(JSON.parse(localStorage.getItem('aquachile_usuario'))).toMatchObject({ id: 'u1' });
   });
 
-  test('login con credenciales inválidas muestra error', async () => {
-    const userEvent = userEvent.setup();
-
-    render(
-      <AuthProvider>
-        <div>
-          <input data-testid="login-email" type="email" />
-          <input data-testid="login-password" type="password" />
-          <button data-testid="login-button">Iniciar sesión</button>
-        </div>
-      </AuthProvider>,
+  test('logout limpia la sesión guardada', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem(
+      'aquachile_usuario',
+      JSON.stringify({ id: 'u1', nombre: 'Ana Pérez', rol: 'analista' }),
     );
 
-    await userEvent.type('#email', 'invalido@test.com');
-    await userEvent.type('#password', 'password incorrecta');
-    await userEvent.click('[data-testid="login-button"]');
+    renderAuth();
+    await user.click(screen.getByRole('button', { name: 'Salir' }));
 
-    // Debería mostrar un error de autenticación
-    const errorElement = screen.getByText(/error/i);
-    assert.ok(errorElement, 'debe mostrar error de login');
+    expect(screen.getByTestId('estado')).toHaveTextContent('anonimo');
+    expect(localStorage.getItem('aquachile_usuario')).toBeNull();
+    expect(localStorage.getItem('aquachile_token')).toBeNull();
   });
 
-  test('logout limpia localStorage y reinicia usuario', async () => {
-    // Primero hacer login
-    localStorage.setItem('jwt_token', 'test-token-value');
+  test('restaura la sesión verificando el perfil con el token existente', async () => {
+    localStorage.setItem('aquachile_token', 'jwt-existente');
+    mocks.get.mockResolvedValue({ usuario: { id: 'u2', nombre: 'Luis Soto' } });
 
-    // Siminar cerrar sesión
-    const userEvent = userEvent.setup();
-    render(
-      <AuthProvider>
-        <div>Usuario: <span data-testid="usuario">Test User</span></div>
-        <button data-testid="logout-button">Cerrar sesión</button>
-      </AuthProvider>,
-    );
+    renderAuth();
 
-    await userEvent.click('[data-testid="logout-button"]');
-
-    // Verificar que el token fue removido
-    const token = localStorage.getItem('jwt_token');
-    assert.ok(!token, 'debe remover token de localStorage');
+    await waitFor(() => expect(screen.getByTestId('nombre')).toHaveTextContent('Luis Soto'));
+    expect(mocks.get).toHaveBeenCalledWith('/auth/perfil');
   });
 });

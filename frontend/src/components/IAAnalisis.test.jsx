@@ -1,51 +1,61 @@
-import { describe, test, expect, beforeEach, afterEach } from "vitest";
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import IAAnalisis from '../components/IAAnalisis.jsx';
+import { describe, test, expect, afterEach } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import EstadoAnalisis from './ia/EstadoAnalisis.jsx';
+import TarjetaCompetencia from './ia/TarjetaCompetencia.jsx';
+
+const ANALISIS = {
+  id: 'a1',
+  estado: 'borrador',
+  modelo: 'modelo-ia',
+  promptVersion: 'v1',
+  creadoEn: '2026-01-15T10:00:00.000Z',
+  resultado: {
+    resumen: 'Experiencia sólida en análisis de datos.',
+    anosExperienciaEstimados: 5,
+    palabrasClaveDetectadas: ['python', 'sql'],
+    afinidad: { score: 82, nivel: 'alto' },
+    confianza: 0.8,
+    advertencias: ['Verificar título profesional.'],
+  },
+};
 
 describe('IAAnalisis', () => {
-  beforeEach(() => {
-    // Configurar estado inicial
-    localStorage.setItem('jwt_token', 'test-token');
+  afterEach(cleanup);
+
+  test('muestra idoneidad, afinidad y metadatos del análisis', () => {
+    render(<EstadoAnalisis analisis={ANALISIS} cacheHit />);
+
+    expect(screen.getByText('Análisis IA del currículum')).toBeInTheDocument();
+    expect(screen.getByText(ANALISIS.resultado.resumen)).toBeInTheDocument();
+    expect(screen.getByText('82%')).toBeInTheDocument();
+    expect(screen.getByText('Afinidad alta')).toBeInTheDocument();
+    expect(screen.getByText('Desde caché')).toBeInTheDocument();
+    expect(screen.getByText('python')).toBeInTheDocument();
+    expect(screen.getByText('sql')).toBeInTheDocument();
+    expect(screen.getByText('Verificar título profesional.')).toBeInTheDocument();
+    expect(screen.getByText('Confianza global: 80%')).toBeInTheDocument();
   });
 
-  test('muestra idoneidad y afinidad IA', () => {
-    render(<IAAnalisis candidatoId="1" />);
-
-    // Debería mostrar la idoneidad
-    const idoneidad = screen.getByText(/Idoneidad/);
-    assert.ok(idoneidad, 'debe mostrar idoneidad');
-
-    // Debería mostrar la afinidad
-    const afinidad = screen.getByText(/Afínidad IA/);
-    assert.ok(afinidad, 'debe mostrar afinidad IA');
+  test('no renderiza nada sin análisis', () => {
+    const { container } = render(<EstadoAnalisis analisis={null} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
-  test('muestra criterios evaluados en lista', () => {
-    render(<IAAnalisis candidatoId="1" />);
+  test('muestra nivel y confianza de una competencia con su evidencia', () => {
+    render(
+      <TarjetaCompetencia
+        competencia={{
+          nombre: 'Análisis',
+          nivel: 4,
+          confianza: 0.8,
+          evidencia: ['Reportes automatizados'],
+        }}
+      />,
+    );
 
-    // Debería mostrar los criterios en una lista
-    const criterios = screen.getByText(/criteriosEvaluados/i) || screen.getByText(/Criterios evaluados/i);
-    assert.ok(criterios, 'debe mostrar criterios evaluados');
-  });
-
-  test('muestra limitaciones del análisis', () => {
-    render(<IAAnalisis candidatoId="1" />);
-
-    // Debería mostrar las limitaciones
-    const limitaciones = screen.getByText(/limitaciones/i);
-    assert.ok(limitaciones, 'debe mostrar limitaciones');
-
-    // Debería haber una alerta de revisión humana
-    const alerta = screen.getByRole('alert', { name: /revisión humana|apoyo orientativo/i });
-    assert.ok(alerta, 'debe mostrar alerta de revisión humana obligatoria');
-  });
-
-  test('muestra mensaje de que la IA es solo orientativa', () => {
-    render(<IAAnalisis candidatoId="1" />);
-
-    // Debería contener el texto de advertencia
-    const advertencia = screen.getByText(/apoyo orientativo|orientativo|revisión humana obligatoria/i);
-    assert.ok(advertencia, 'debe indicar que la IA es solo un apoyo orientativo');
+    expect(screen.getByText('Análisis')).toBeInTheDocument();
+    expect(screen.getByText('Nivel 4/5')).toBeInTheDocument();
+    expect(screen.getByText('Confianza 80%')).toBeInTheDocument();
+    expect(screen.getByText('Reportes automatizados')).toBeInTheDocument();
   });
 });

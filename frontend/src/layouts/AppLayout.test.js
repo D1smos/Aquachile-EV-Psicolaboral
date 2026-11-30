@@ -1,77 +1,71 @@
-import { describe, test, expect, beforeEach, afterEach } from "vitest";
-import { render, screen } from '@testing-library/react';
+import { createElement as h } from 'react';
+import { describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from '../context/AuthContext.jsx';
+import { ToastProvider } from '../context/ToastContext.jsx';
 import AppLayout from './AppLayout.jsx';
 
+const renderLayout = (ruta = '/') =>
+  render(
+    h(
+      MemoryRouter,
+      { initialEntries: [ruta] },
+      h(
+        ToastProvider,
+        null,
+        h(
+          AuthProvider,
+          null,
+          h(
+            Routes,
+            null,
+            h(
+              Route,
+              { element: h(AppLayout) },
+              h(Route, { index: true, element: h('div', null, 'Contenido público') }),
+              h(Route, { path: 'dashboard', element: h('div', null, 'Panel privado') }),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
 describe('AppLayout', () => {
+  afterEach(cleanup);
+
   beforeEach(() => {
-    // Configurar almacenamiento local
-    Object.defineProperty(localStorage, 'getItem', {
-      writable: true,
-      value: (key) => {
-        if (key === 'jwt_token') return JSON.stringify({ rol: 'ROL_ANALISTA' });
-        return null;
-      },
-    });
+    localStorage.clear();
   });
 
-  test('portal público accesible en /ofertas sin login', () => {
-    render(
-      <MemoryRouter>
-        <AppLayout><div>Conteúdo público</div></AppLayout>
-      </MemoryRouter>
-    );
+  test('renderiza el portal público con navbar y sin sidebar', () => {
+    renderLayout('/');
 
-    // El enlace ofertas debe ser visible en portal público
-    const ofertasLink = screen.getByRole('link', { name: /ofertas/i });
-    assert.ok(ofertasLink, 'debe mostrar enlace ofertas públicamente');
+    expect(screen.getByText('Contenido público')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Inicio' })).toBeInTheDocument();
+    expect(screen.queryByText('Panel de gestión')).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Menú del panel' })).not.toBeInTheDocument();
   });
 
-  test('menú interno muestra Ofertas solo para ROL_ANALISTA', () => {
-    // Ya configurado ROL_ANALISTA en beforeEach
+  test('renderiza el layout privado con sidebar', () => {
+    renderLayout('/dashboard');
 
-    const dashboardLink = screen.getByRole('link', { name: /dashboard/i });
-    assert.ok(dashboardLink, 'debe mostrar enlace Dashboard');
-
-    const ofertasLink = screen.getByRole('link', { name: /ofertas/i });
-    assert.ok(ofertasLink, 'debe mostrar enlace Ofertas para analista');
+    expect(screen.getByText('Panel de gestión')).toBeInTheDocument();
+    expect(screen.getByText('Panel privado')).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Menú del panel' })).toBeInTheDocument();
   });
 
-  test('oculta acciones de ofertas para ROL_EVALUADOR', () => {
-    // Configurar evaluador
-    Object.defineProperty(localStorage, 'getItem', {
-      writable: true,
-      value: (key) => {
-        if (key === 'jwt_token') return JSON.stringify({ rol: 'ROL_EVALUADOR' });
-        return null;
-      },
-    });
+  test('abre y cierra el menú lateral en móvil', async () => {
+    const user = userEvent.setup();
+    const { container } = renderLayout('/dashboard');
 
-    render(<AppLayout><div>Conteúdo</div></AppLayout>);
+    await user.click(screen.getByRole('button', { name: /Abrir menú/i }));
+    const overlay = container.querySelector('.menu-overlay');
+    expect(overlay).not.toBeNull();
 
-    // Los enlaces de gestión de ofertas deben estar ocultos para evaluador
-    const createLink = screen.getByRole('link', { name: /criar oferta/i });
-    // Evaluador no debe ver opciones de creación
-    const oculto = !screen.getAllByRole('link', { name: /criar oferta/i }).length;
-    assert.ok(oculto, 'debe ocultar crear oferta para ROL_EVALUADOR');
-  });
-
-  test('logout limpia sesión y redirige', async () => {
-    const userEvent = userEvent.setup();
-
-    render(
-      <AppLayout>
-        <div>
-          <button data-testid="logout-btn">Cerrar sesión</button>
-        </div>
-      </AppLayout>,
-    );
-
-    await userEvent.click('[data-testid="logout-btn"]');
-
-    // Verificar que el token fue removido
-    const token = localStorage.getItem('jwt_token');
-    assert.ok(!token, 'debe remover token después del logout');
+    await user.click(overlay);
+    expect(container.querySelector('.menu-overlay')).toBeNull();
   });
 });

@@ -1,80 +1,81 @@
-import { describe, test, expect, beforeEach, afterEach } from "vitest";
-import { render, screen } from '@testing-library/react';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '../../context/ToastContext.jsx';
 import Postulacion from './Postulacion.jsx';
 
+const mocks = vi.hoisted(() => ({
+  get: vi.fn(),
+  post: vi.fn(),
+}));
+
+vi.mock('../../services/api.js', () => ({
+  api: { get: mocks.get, post: mocks.post },
+}));
+
+const CATALOGO = {
+  familiasCargos: { 'Técnico B/C': ['Monitor Producción'] },
+  formaciones: ['Técnico'],
+  disponibilidades: ['Inmediata'],
+};
+
+const renderPagina = () =>
+  render(
+    <MemoryRouter>
+      <ToastProvider>
+        <Postulacion />
+      </ToastProvider>
+    </MemoryRouter>,
+  );
+
 describe('Postulación', () => {
+  afterEach(cleanup);
+
   beforeEach(() => {
-    // Configurar portal público (sin login)
-    Object.defineProperty(localStorage, 'getItem', {
-      writable: true,
-      value: () => null,
-    });
+    localStorage.clear();
+    mocks.get.mockReset();
+    mocks.post.mockReset();
+    mocks.get.mockResolvedValue(CATALOGO);
   });
 
-  test('validación de campos requeridos', () => {
-    render(
-      <MemoryRouter>
-        <ToastProvider>
-          <Postulacion />
-        </ToastProvider>
-      </MemoryRouter>
-    );
+  test('renderiza el formulario y el catálogo de cargos', async () => {
+    renderPagina();
 
-    const userEvent = userEvent.setup();
-
-    // Intentar postular sin completar campos
-    // Deberían mostrarse mensajes de validación
-    const inputs = screen.getAllByRole('textbox');
-    assert.ok(inputs.length > 0, 'deben existir inputs en el formulario');
-
-    // Intentar enviar formulario vacío
-    // ... (dependiendo de la implementación real)
+    expect(screen.getByRole('heading', { name: /Postula a AquaChile/i })).toBeInTheDocument();
+    const familia = await screen.findByLabelText(/Familia de cargo/i);
+    expect(familia).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Técnico B/C' })).toBeInTheDocument();
   });
 
-  test('adjunta CV válido', () => {
-    render(
-      <MemoryRouter>
-        <ToastProvider>
-          <Postulacion />
-        </ToastProvider>
-      </MemoryRouter>
-    );
+  test('rechaza un CV con formato no permitido', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    renderPagina();
 
-    const userEvent = userEvent.setup();
+    const input = screen.getByLabelText(/Currículum vitae/i);
+    const archivo = new File(['contenido'], 'malware.exe', { type: 'application/x-executable' });
+    await user.upload(input, archivo);
 
-    // Subir archivo PDF simulado
-    const fileInput = screen.getByRole('input', { type: 'file' });
-    const file = new File(['contenido simulado del CV'], 'cv.pdf', {
-      type: 'application/pdf',
-    });
-    userEvent.upload(fileInput, file);
-
-    // Verificar que el archivo fue seleccionado
-    assert.ok(fileInput.files && fileInput.files[0], 'debe haber seleccionado un archivo');
+    expect(await screen.findByText(/Formato no permitido/i)).toBeInTheDocument();
   });
 
-  test('adjunta CV inválido muestra error', () => {
-    render(
-      <MemoryRouter>
-        <ToastProvider>
-          <Postulacion />
-        </ToastProvider>
-      </MemoryRouter>
-    );
+  test('muestra el nombre del CV seleccionado', async () => {
+    const user = userEvent.setup();
+    renderPagina();
 
-    const userEvent = userEvent.setup();
+    const input = screen.getByLabelText(/Currículum vitae/i);
+    await user.upload(input, new File(['%PDF-1.4'], 'cv.pdf', { type: 'application/pdf' }));
 
-    const fileInput = screen.getByRole('input', { type: 'file' });
-    const file = new File(['contenido'], 'malware.exe', {
-      type: 'application/x-executable',
-    });
-    userEvent.upload(fileInput, file);
+    expect(screen.getByText('cv.pdf')).toBeInTheDocument();
+  });
 
-    // Debería mostrar error de formato inválido
-    const errorElement = screen.getByText(/formato|tipo de archivo/i);
-    assert.ok(errorElement, 'debe mostrar error para archivo inválido');
+  test('muestra errores al enviar el formulario vacío', async () => {
+    const user = userEvent.setup();
+    renderPagina();
+
+    await user.click(screen.getByRole('button', { name: /Enviar postulación/i }));
+
+    expect(await screen.findByText(/Ingresa tu nombre y apellido/i)).toBeInTheDocument();
+    expect(screen.getByText(/Adjunta tu CV en formato PDF/i)).toBeInTheDocument();
   });
 });

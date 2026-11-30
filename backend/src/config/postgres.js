@@ -227,11 +227,15 @@ const normalizarFila = (fila) => {
 
 const obtenerPool = () => {
   if (!pool) {
-    if (!entorno.db.url) {
+    const PoolMock = globalThis.poolMock;
+    const urlBaseDatos = entorno.db.url || process.env.DATABASE_URL || '';
+    if (!PoolMock && !urlBaseDatos) {
       throw new Error('Define DATABASE_URL en el archivo .env para usar PostgreSQL.');
     }
-    const PoolMock = globalThis.poolMock || Pool;
-    pool = new PoolMock({ connectionString: entorno.db.url, ssl: { rejectUnauthorized: false } });
+    pool = new (PoolMock || Pool)({
+      connectionString: urlBaseDatos,
+      ssl: { rejectUnauthorized: false },
+    });
   }
   return pool;
 };

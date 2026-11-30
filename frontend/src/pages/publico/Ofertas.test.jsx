@@ -1,84 +1,112 @@
-import { describe, test, expect, beforeEach, afterEach } from "vitest";
-import { render, screen } from '@testing-library/react';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Ofertas from './Ofertas.jsx';
 
+const mocks = vi.hoisted(() => ({
+  ofertasPublicas: vi.fn(),
+  ofertaPublica: vi.fn(),
+}));
+
+vi.mock('../../services/api.js', () => ({
+  api: {
+    ofertasPublicas: mocks.ofertasPublicas,
+    ofertaPublica: mocks.ofertaPublica,
+  },
+}));
+
+const OFERTAS = [
+  {
+    id: 'o1',
+    titulo: 'Ingeniero de Datos',
+    categoria: 'Tecnología',
+    ubicacion: 'Santiago',
+    modalidad: 'Híbrida',
+    cupos: 1,
+    descripcion: 'Analizar datos del negocio.',
+    fechaPublicacion: '2026-01-05',
+  },
+  {
+    id: 'o2',
+    titulo: 'Operador de Planta',
+    categoria: 'Producción',
+    ubicacion: 'Puerto Montt',
+    modalidad: 'Presencial',
+    cupos: 3,
+    descripcion: 'Operar líneas de producción.',
+  },
+  {
+    id: 'o3',
+    titulo: 'Analista Remoto',
+    categoria: 'Tecnología',
+    ubicacion: 'Remoto',
+    modalidad: 'Remota',
+    cupos: 2,
+    descripcion: 'Soporte remoto.',
+  },
+];
+
+const renderPagina = () =>
+  render(
+    <MemoryRouter>
+      <Ofertas />
+    </MemoryRouter>,
+  );
+
 describe('Ofertas', () => {
+  afterEach(cleanup);
+
   beforeEach(() => {
-    // Configurar localStorage para portal público (sin login)
-    Object.defineProperty(localStorage, 'getItem', {
-      writable: true,
-      value: () => null,
+    localStorage.clear();
+    mocks.ofertasPublicas.mockReset();
+    mocks.ofertaPublica.mockReset();
+    mocks.ofertasPublicas.mockResolvedValue({ ofertas: OFERTAS });
+    mocks.ofertaPublica.mockResolvedValue({
+      oferta: { ...OFERTAS[0], funciones: 'Modelar datos', requisitos: 'SQL', beneficios: 'Seguro' },
     });
   });
 
-  test('portal público: muestra filtro de Modalidad con 3 opciones', () => {
-    render(
-      <MemoryRouter>
-        <Ofertas />
-      </MemoryRouter>
-    );
+  test('muestra las ofertas y las 3 modalidades en el filtro', async () => {
+    renderPagina();
 
-    // Deberían estar disponibles las 3 modalidades
+    expect(await screen.findByText('Ingeniero de Datos')).toBeInTheDocument();
+    expect(screen.getByText('Operador de Planta')).toBeInTheDocument();
+
     const select = screen.getByLabelText(/Modalidad/i);
-    const options = select.options;
-    expect(options.length).toBe(4, 'deben haber 4 opciones (Todas + 3 modalidades)');
-
-    // Las 3 modalidades deben estar presentes
-    const optionTexts = Array.from(options).map(o => o.value);
-    expect(optionTexts.includes('Presencial')).toBe(true, 'debe tener Presencial');
-    expect(optionTexts.includes('Híbrida')).toBe(true, 'debe tener Híbrida');
-    expect(optionTexts.includes('Remota')).toBe(true, 'debe tener Remota');
+    expect(select.options).toHaveLength(4);
+    const valores = Array.from(select.options).map((opcion) => opcion.value);
+    expect(valores).toEqual(expect.arrayContaining(['', 'Híbrida', 'Presencial', 'Remota']));
   });
 
-  test('filtro por Presencial mantiene opciones disponibles', () => {
-    render(
-      <MemoryRouter>
-        <Ofertas />
-      </MemoryRouter>
+  test('filtra por modalidad y vuelve a consultar la API', async () => {
+    const user = userEvent.setup();
+    renderPagina();
+    await screen.findByText('Ingeniero de Datos');
+
+    await user.selectOptions(screen.getByLabelText(/Modalidad/i), 'Presencial');
+
+    await waitFor(
+      () =>
+        expect(mocks.ofertasPublicas).toHaveBeenLastCalledWith({
+          q: '',
+          categoria: '',
+          modalidad: 'Presencial',
+        }),
+      { timeout: 2000 },
     );
-
-    const userEvent = userEvent.setup();
-
-    // Seleccionar Presencial en el filtro
-    const select = screen.getByLabelText(/Modalidad/i);
-    userEvent.selectOptions(select, 'Presencial');
-
-    // Las opciones del select deberían mantenerse (aunque el filtro active)
-    const options = select.options;
-    expect(optionTexts.includes('Presencial')).toBe(true, 'Presencial debe permanecer');
   });
 
-  test('filtro por Híbrida mantiene las 3 opciones', () => {
-    render(
-      <MemoryRouter>
-        <Ofertas />
-      </MemoryRouter>
-    );
+  test('abre el detalle de una oferta', async () => {
+    const user = userEvent.setup();
+    renderPagina();
 
-    const userEvent = userEvent.setup();
+    const botones = await screen.findAllByRole('button', { name: /Ver detalles/i });
+    await user.click(botones[0]);
 
-    const select = screen.getByLabelText(/Modalidad/i);
-    userEvent.selectOptions(select, 'Híbrida');
-
-    const options = select.options;
-    expect(options.length).toBe(4, 'deben mantenerse 4 opciones incluso con filtro');
-  });
-
-  test('filtro por Remota mantiene las 3 opciones', () => {
-    render(
-      <MemoryRouter>
-        <Ofertas />
-      </MemoryRouter>
-    );
-
-    const userEvent = userEvent.setup();
-
-    const select = screen.getByLabelText(/Modalidad/i);
-    userEvent.selectOptions(select, 'Remota');
-
-    const options = select.options;
-    expect(options.length).toBe(4, 'deben mantenerse 4 opciones incluso con filtro Remota');
+    const dialogo = await screen.findByRole('dialog');
+    expect(dialogo).toBeInTheDocument();
+    expect(within(dialogo).getByRole('heading', { name: 'Ingeniero de Datos' })).toBeInTheDocument();
+    expect(within(dialogo).getByText('Modelar datos')).toBeInTheDocument();
   });
 });
