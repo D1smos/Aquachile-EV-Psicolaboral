@@ -1,0 +1,18 @@
+.marca-logo-img {
+  display: block;
+  width: 140px;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/*
+ * El logo oficial es blanco con transparencia. Sobre superficies claras
+ * (barra pública y ficha imprimible) se tiñe al azul pizarra corporativo
+ * manteniendo la nitidez del PNG.
+ */
+.barra-nav .marca-logo-img,
+.ficha-hoja .marca-logo-img {
+  filter: brightness(0) saturate(100%) invert(31%) sepia(15%) saturate(660%) hue-rotate(167deg)
+    brightness(93%) contrast(88%);
+}
