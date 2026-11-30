@@ -1,3 +1,8 @@
+.hero-postulacion.ofertas-hero {
+  background:
+    linear-gradient(135deg, rgba(51, 67, 80, 0.78), rgba(66, 84, 100, 0.65)),
+    url('/img/hero-ofertas.jpg') center / cover no-repeat;
+}
 .ofertas-contenido { padding-block: 2.5rem 5rem; }
 .ofertas-filtros { display: grid; grid-template-columns: minmax(220px, 2fr) 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; padding: 1.25rem; border: 1px solid var(--gris-200); border-radius: 1rem; background: #fff; }
 .ofertas-filtros label, .oferta-form-grid label { display: grid; gap: .45rem; color: var(--gris-700); font-size: .88rem; font-weight: 650; }

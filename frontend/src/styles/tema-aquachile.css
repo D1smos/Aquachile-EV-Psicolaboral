@@ -450,6 +450,18 @@ textarea:focus-visible {
   font-size: 1.02rem;
 }
 
+.hero-postulacion.hero-consulta {
+  background:
+    linear-gradient(135deg, rgba(51, 67, 80, 0.78), rgba(66, 84, 100, 0.65)),
+    url('/img/hero-consulta.jpg') center / cover no-repeat;
+}
+
+.hero-postulacion.hero-postulacion-foto {
+  background:
+    linear-gradient(135deg, rgba(51, 67, 80, 0.78), rgba(66, 84, 100, 0.65)),
+    url('/img/hero-postulacion.jpg') center / cover no-repeat;
+}
+
 .hero-etiqueta {
   display: inline-block;
   font-size: 0.74rem;
@@ -750,9 +762,8 @@ textarea:focus-visible {
   position: relative;
   padding: 4.6rem 0 7.4rem;
   background:
-    radial-gradient(900px 430px at 78% 0%, rgba(220, 84, 14, 0.20), transparent 65%),
-    radial-gradient(720px 520px at 0% 100%, rgba(66, 84, 100, 0.32), transparent 62%),
-    linear-gradient(135deg, var(--aqua-950) 0%, var(--aqua-900) 52%, var(--aqua-800) 100%);
+    linear-gradient(135deg, rgba(51, 67, 80, 0.78), rgba(66, 84, 100, 0.65)),
+    url('/img/hero-inicio.jpg') center / cover no-repeat;
 }
 
 .hero-inicio::before {
@@ -862,22 +873,22 @@ textarea:focus-visible {
 }
 
 .hero-inicio .boton-primario {
-  background: #fff;
-  border-color: #fff;
-  color: var(--aqua-950);
+  background: var(--boton-primario);
+  border-color: var(--boton-primario);
+  color: #fff;
   box-shadow: none;
 }
 
 .hero-inicio .boton-primario:hover:not(:disabled) {
-  background: var(--aqua-100);
-  border-color: var(--aqua-100);
-  color: var(--aqua-950);
+  background: var(--boton-primario-hover);
+  border-color: var(--boton-primario-hover);
+  color: #fff;
 }
 
 .hero-inicio .boton-primario:active:not(:disabled) {
-  background: var(--aqua-200);
-  border-color: var(--aqua-200);
-  color: var(--aqua-950);
+  background: var(--boton-primario-activo);
+  border-color: var(--boton-primario-activo);
+  color: #fff;
 }
 
 .hero-inicio .boton-secundario {

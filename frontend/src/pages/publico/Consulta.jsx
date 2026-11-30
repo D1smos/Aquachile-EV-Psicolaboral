@@ -62,7 +62,7 @@ export default function Consulta() {
 
   return (
     <div className="pagina-postulacion">
-      <section className="hero-postulacion">
+      <section className="hero-postulacion hero-consulta">
         <div className="contenedor">
           <span className="hero-etiqueta">Seguimiento de postulación</span>
           <h1>Consulta el estado de tu postulación</h1>

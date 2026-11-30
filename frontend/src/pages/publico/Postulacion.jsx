@@ -249,7 +249,7 @@ export default function Postulacion() {
 
   return (
     <div className="pagina-postulacion">
-      <section className="hero-postulacion">
+      <section className="hero-postulacion hero-postulacion-foto">
         <div className="contenedor">
           <span className="hero-etiqueta">Proceso de selección</span>
           <h1>Postula a AquaChile</h1>
