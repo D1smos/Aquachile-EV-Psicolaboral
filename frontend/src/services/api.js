@@ -75,7 +75,7 @@ export const api = {
   actualizarOferta: (id, oferta) => ejecutar('PUT', `/ofertas/${encodeURIComponent(id)}`, { cuerpo: oferta }),
   cambiarEstadoOferta: (id, estado) => ejecutar('PATCH', `/ofertas/${encodeURIComponent(id)}/estado`, { cuerpo: { estado } }),
   eliminarOferta: (id) => ejecutar('DELETE', `/ofertas/${encodeURIComponent(id)}`),
-  descargarCv: async (candidatoId, archivoId, nombreArchivo = 'cv') => {
+  descargarCv: async (candidatoId, archivoId) => {
     const blobOriginal = await api.blob(`/candidatos/${encodeURIComponent(candidatoId)}/archivos/${encodeURIComponent(archivoId)}`);
     const blob = new Blob([blobOriginal], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);

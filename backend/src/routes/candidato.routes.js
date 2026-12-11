@@ -8,6 +8,7 @@ import {
   actualizar,
   actualizarEstado,
   asistir,
+  carpeta,
   comparar,
   crearManual,
   descargarArchivo,
@@ -43,6 +44,7 @@ rutasCandidatos.post('/:id/asistente', requiereRol(ROL_EVALUADOR), asistir);
 rutasCandidatos.get('/:id/informe.pdf', informePdf);
 rutasCandidatos.get('/:id/ficha', ficha);
 rutasCandidatos.get('/:id/historial', historial);
+rutasCandidatos.get('/:id/carpeta', carpeta);
 rutasCandidatos.get('/:id/cv', descargarCv);
 rutasCandidatos.get('/:id/archivos/:archivoId/url', urlDeArchivo);
 rutasCandidatos.get('/:id/archivos/:archivoId/preview', previsualizarArchivo);

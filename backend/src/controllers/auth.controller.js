@@ -1,7 +1,7 @@
 import { esCorreoValido, textoNoVacio } from '../utils/validadores.js';
 import { ErrorHttp } from '../utils/ErrorHttp.js';
 import { envolver } from '../utils/envolver.js';
-import { autenticar, obtenerPerfil } from '../services/auth.service.js';
+import { autenticar, autenticarEntraId, obtenerPerfil } from '../services/auth.service.js';
 
 const lanzarErrores = (errores) => {
   if (errores.length > 0) {
@@ -22,6 +22,11 @@ export const login = envolver(async (req, res) => {
   lanzarErrores(errores);
 
   const resultado = await autenticar(email, password);
+  res.json({ ok: true, ...resultado });
+});
+
+export const entrarConEntraId = envolver(async (req, res) => {
+  const resultado = await autenticarEntraId(req.body?.email);
   res.json({ ok: true, ...resultado });
 });
 

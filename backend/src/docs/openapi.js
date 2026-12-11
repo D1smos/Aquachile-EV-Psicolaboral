@@ -15,7 +15,7 @@ export const openapi = {
     description: 'API de postulaciones, candidatos y evaluaciones. Los resultados automatizados son apoyo y requieren revisión humana.',
   },
   servers: [{ url: '/api', description: 'API local' }],
-  tags: [{ name: 'Auth' }, { name: 'Ofertas' }, { name: 'Postulaciones' }, { name: 'Candidatos' }, { name: 'Evaluaciones e IA' }, { name: 'Catálogos' }],
+  tags: [{ name: 'Auth' }, { name: 'Ofertas' }, { name: 'Postulaciones' }, { name: 'Candidatos' }, { name: 'Evaluaciones e IA' }, { name: 'Catálogos' }, { name: 'Jefatura' }, { name: 'Kanban' }],
   paths: {
     '/auth/login': {
       post: {
@@ -24,7 +24,57 @@ export const openapi = {
         responses: { 200: ok('Sesión iniciada'), 400: error('Credenciales inválidas'), 401: error('Correo o contraseña incorrectos'), 500: error('Error interno del servidor') },
       },
     },
+    '/auth/entra-id': {
+      post: {
+        tags: ['Auth'], summary: 'Iniciar sesión con Entra ID simulado',
+        requestBody: body({ email: { type: 'string', format: 'email', example: 'jefatura@aquachile.cl' } }, ['email']),
+        responses: {
+          200: { description: 'Sesión Entra ID simulada', content: { 'application/json': { schema: { type: 'object', properties: { ok: { type: 'boolean' }, token: { type: 'string' }, authProvider: { type: 'string', example: 'entra_id_simulado' }, usuario: { type: 'object' } } } } } },
+          400: error('Correo de Entra ID no válido'),
+          403: error('Dominio o cuenta interna no autorizada'),
+          500: errors[500],
+        },
+      },
+    },
     '/auth/perfil': { get: { tags: ['Auth'], summary: 'Obtener perfil autenticado', security: secured, responses: { ...errors, 200: ok('Perfil del usuario') } } },
+    '/jefatura/resumen': {
+      get: {
+        tags: ['Jefatura'], summary: 'Resumen de métricas y casos atrasados (jefatura y analista)', security: secured,
+        parameters: [
+          { name: 'evaluadorId', in: 'query', schema: { type: 'string', example: 'evaluador@aquachile.cl' } },
+          { name: 'estado', in: 'query', schema: { type: 'string', example: 'En Proceso' } },
+          { name: 'desde', in: 'query', schema: { type: 'string', format: 'date', example: '2026-11-01' } },
+          { name: 'hasta', in: 'query', schema: { type: 'string', format: 'date', example: '2026-12-31' } },
+        ],
+        responses: {
+          ...errors,
+          200: ok('Totales, carga por evaluador y casos atrasados'),
+        },
+      },
+    },
+    '/kanban': {
+      get: {
+        tags: ['Kanban'], summary: 'Listar tablero Kanban de evaluaciones', security: secured,
+        parameters: [
+          { name: 'estado', in: 'query', schema: { type: 'string', enum: ['Pendiente', 'En proceso', 'Finalizada'] } },
+          { name: 'evaluadorId', in: 'query', schema: { type: 'string', example: 'evaluador@aquachile.cl' } },
+          { name: 'q', in: 'query', schema: { type: 'string', example: 'Camila' } },
+        ],
+        responses: { ...errors, 200: ok('Tarjetas agrupadas por estado Kanban') },
+      },
+    },
+    '/kanban/{id}': {
+      parameters: paramsId,
+      patch: {
+        tags: ['Kanban'], summary: 'Mover evaluación en el tablero Kanban', security: secured,
+        requestBody: body({
+          estado: { type: 'string', enum: ['Pendiente', 'En proceso', 'Finalizada'], example: 'En proceso' },
+          evaluadorId: { type: 'string', example: 'evaluador@aquachile.cl' },
+          motivo: { type: 'string', example: 'Asignación de evaluador' },
+        }, ['estado']),
+        responses: { ...errors, 200: ok('Tarjeta movida con trazabilidad') },
+      },
+    },
     '/ofertas/publicas': {
       get: { tags: ['Ofertas'], summary: 'Listar ofertas publicadas', parameters: ['q', 'categoria', 'modalidad'].map((name) => ({ name, in: 'query', schema: { type: 'string', example: name === 'q' ? 'operador' : name === 'modalidad' ? 'Presencial' : 'Operaciones' } })), responses: { 200: ok('Ofertas filtradas'), 500: errors[500] } },
     },
@@ -42,7 +92,19 @@ export const openapi = {
       put: { ...path('Ofertas', 'Actualizar oferta (evaluador)', 'put'), security: secured, requestBody: body({ titulo: { type: 'string' }, descripcion: { type: 'string' }, ubicacion: { type: 'string' }, categoria: { type: 'string' }, modalidad: { type: 'string' }, fechaPublicacion: { type: 'string', format: 'date' }, cupos: { type: 'integer' }, funciones: { type: 'string' }, requisitos: { type: 'string' }, beneficios: { type: 'string' }, sueldo: { type: 'string' }, estado: { type: 'string', enum: ['borrador', 'publicada', 'cerrada'] } }) },
       delete: { ...path('Ofertas', 'Eliminar oferta (evaluador)', 'delete'), security: secured },
     },
-    '/ofertas/{id}/estado': { parameters: paramsId, patch: { tags: ['Ofertas'], summary: 'Publicar, despublicar o cerrar oferta', security: secured, requestBody: body({ estado: { type: 'string', enum: ['borrador', 'publicada', 'cerrada'] } }, ['estado']), responses: { ...errors, 200: ok('Estado actualizado') } } },
+    '/ofertas/{id}/estado': {
+      parameters: paramsId,
+      patch: {
+        tags: ['Ofertas'], summary: 'Publicar, despublicar o cerrar oferta', security: secured,
+        description: 'Al cerrar una oferta, motivoCierre es obligatorio (cupos_cubiertos o decision_administrativa). Las ofertas cerradas se excluyen del listado público.',
+        requestBody: body({
+          estado: { type: 'string', enum: ['borrador', 'publicada', 'cerrada'] },
+          motivoCierre: { type: 'string', enum: ['cupos_cubiertos', 'decision_administrativa'] },
+          observacionCierre: { type: 'string', maxLength: 500 },
+        }, ['estado']),
+        responses: { ...errors, 200: ok('Estado actualizado') },
+      },
+    },
     '/postulaciones': {
       post: {
         tags: ['Postulaciones'], summary: 'Enviar postulación pública',
@@ -89,7 +151,26 @@ export const openapi = {
     '/candidatos/{id}/archivos': { parameters: paramsId, get: { tags: ['Candidatos'], summary: 'Listar archivos del candidato', security: secured, responses: { ...errors, 200: ok('Lista de archivos') } } },
     '/candidatos/{id}/archivos/{archivoId}': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }], get: { tags: ['Candidatos'], summary: 'Descargar archivo', security: secured, responses: { 200: { description: 'Archivo binario', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } }, 401: errors[401], 403: errors[403], 404: errors[404], 500: errors[500] } } },
     '/candidatos/{id}/archivos/{archivoId}/preview': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }], get: { tags: ['Candidatos'], summary: 'Previsualizar archivo', security: secured, responses: { 200: { description: 'Archivo para previsualización', content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } } }, 401: errors[401], 403: errors[403], 404: errors[404], 500: errors[500] } } },
-    '/candidatos/{id}/documentos': { parameters: paramsId, post: { tags: ['Candidatos'], summary: 'Subir documento adicional', security: secured, requestBody: multipart({ tipo: { type: 'string', enum: ['cv', 'antecedentes', 'certificado'] }, archivo: { type: 'string', format: 'binary' } }, ['tipo', 'archivo']), responses: { ...errors, 201: ok('Documento cargado') } } },
+    '/candidatos/{id}/documentos': {
+      parameters: paramsId,
+      post: {
+        tags: ['Candidatos'], summary: 'Subir documento adicional a la carpeta privada', security: secured,
+        description: 'informe_psicolaboral exige PDF. notas_entrevista exige autorizacionTranscripcion=true y guarda marca y fecha de autorización.',
+        requestBody: multipart({
+          tipo: { type: 'string', enum: ['cv', 'antecedentes', 'informe', 'prueba', 'informe_psicolaboral', 'notas_entrevista'] },
+          archivo: { type: 'string', format: 'binary' },
+          autorizacionTranscripcion: { type: 'boolean', description: 'Obligatorio para notas_entrevista' },
+        }, ['tipo', 'archivo']),
+        responses: { ...errors, 201: ok('Documento cargado') },
+      },
+    },
+    '/candidatos/{id}/carpeta': {
+      parameters: paramsId,
+      get: {
+        tags: ['Candidatos'], summary: 'Listar carpeta privada de la postulación', security: secured,
+        responses: { ...errors, 200: ok('CV, informe psicolaboral, notas de entrevista y antecedentes') },
+      },
+    },
     '/analisis-ia': { patch: { tags: ['Evaluaciones e IA'], summary: 'Revisar análisis IA (global)', security: secured, requestBody: body({ estado: { type: 'string', enum: ['revisado', 'descartado'] } }, ['estado']), responses: { ...errors, 200: ok('Análisis actualizado') } } },
     '/integraciones/google/estado': { get: { tags: ['Auth'], summary: 'Estado de integración Google', security: secured, responses: { ...errors, 200: ok('Estado de integración') } } },
     '/integraciones/google/conectar': { get: { tags: ['Auth'], summary: 'Iniciar conexión Google OAuth', security: secured, responses: { ...errors, 200: ok('URL de autorización') } } },

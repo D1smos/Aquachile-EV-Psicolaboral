@@ -19,12 +19,17 @@ import {
   rutaLocalArchivo,
   urlArchivo,
 } from '../services/candidato.service.js';
+export { carpeta } from './documento.controller.js';
 import { validarPostulacion } from '../validators/postulacion.validator.js';
 import { estadoPorIdoneidad, evaluarRespuestas } from '../services/evaluacion.service.js';
 import { generarAsistencia, compararPorCargo } from '../services/asistente.service.js';
 import { generarCsv, generarInformePdf, filtrarParaExportar } from '../services/exportacion.service.js';
 import { validarEstado, validarEvaluacion } from '../validators/evaluacion.validator.js';
-import { enviarCorreoAprobacion, requiereAvisoAprobacion } from '../services/correo.service.js';
+import { ESTADOS_PROCESO } from '../domain/constantes.js';
+import {
+  notificarAvanceProceso,
+  notificarCierreProceso,
+} from '../services/notificacion.service.js';
 
 const lanzarErrores = (errores, mensaje) => {
   if (errores.length > 0) {
@@ -38,12 +43,18 @@ const cabeceraContenido = (nombreOriginal, modo = 'preview') => {
   return `${disposicion}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(nombreOriginal)}`;
 };
 
-const notificarAprobacion = async (anterior, actual) => {
-  if (!requiereAvisoAprobacion(anterior, actual)) {
+const notificarCambio = async (anterior, actual) => {
+  if (!actual || anterior?.estado === actual.estado) {
     return null;
   }
   try {
-    return await enviarCorreoAprobacion(actual);
+    if (
+      actual.estado === ESTADOS_PROCESO.APROBADO ||
+      actual.estado === ESTADOS_PROCESO.RECHAZADO
+    ) {
+      return await notificarCierreProceso(actual, actual.estado);
+    }
+    return await notificarAvanceProceso(actual, actual.estado);
   } catch {
     return null;
   }
@@ -101,7 +112,7 @@ export const actualizarEstado = envolver(async (req, res) => {
     req.usuario.email,
     String(req.body.motivo ?? '').trim() || 'Cambio de estado manual',
   );
-  const correo = await notificarAprobacion(anterior, candidato);
+  const correo = await notificarCambio(anterior, candidato);
   res.json({ ok: true, mensaje: `Estado actualizado a "${candidato.estado}"`, candidato, correo });
 });
 
@@ -121,7 +132,7 @@ export const evaluar = envolver(async (req, res) => {
     estado,
   });
 
-  const correo = await notificarAprobacion(candidato, actualizado);
+  const correo = await notificarCambio(candidato, actualizado);
   res.json({
     ok: true,
     mensaje: 'Evaluación registrada correctamente',

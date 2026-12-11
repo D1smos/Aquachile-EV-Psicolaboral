@@ -4,6 +4,7 @@ import { ESTADOS_ENTREVISTA, ESTADOS_SYNC_CALENDAR } from '../domain/constantes.
 import { ErrorHttp, noEncontrado } from '../utils/ErrorHttp.js';
 import { obtenerCandidato } from './candidato.service.js';
 import { enviarCorreoEntrevista } from './correo.service.js';
+import { notificarAsignacionEvaluador } from './notificacion.service.js';
 import {
   actualizarEventoCalendar,
   crearEventoCalendar,
@@ -187,6 +188,7 @@ export const crearEntrevista = async (
     estadoSync: ESTADOS_SYNC_CALENDAR.PENDIENTE,
   });
   void enviarCorreoEntrevista(candidato, entrevista).catch(() => {});
+  void notificarAsignacionEvaluador(candidato, evaluadorEmail).catch(() => {});
   return sincronizarConGoogle(entrevista, { usuarioEmail: evaluadorEmail, fetchImpl });
 };
 
@@ -224,6 +226,11 @@ export const actualizarEntrevista = async (
   const candidatoActualizado = await obtenerCandidato(actualizada.candidatoId).catch(() => null);
   if (candidatoActualizado) {
     void enviarCorreoEntrevista(candidatoActualizado, actualizada).catch(() => {});
+    if (actualizada.evaluadorEmail) {
+      void notificarAsignacionEvaluador(candidatoActualizado, actualizada.evaluadorEmail).catch(
+        () => {},
+      );
+    }
   }
   return sincronizarConGoogle(actualizada, {
     usuarioEmail: usuarioEmail ?? actualizada.evaluadorEmail,

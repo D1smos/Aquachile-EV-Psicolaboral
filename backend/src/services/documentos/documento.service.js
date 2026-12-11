@@ -122,9 +122,19 @@ export const resumenDocumento = (documento) => {
   return resto;
 };
 
-export const guardarDocumento = async ({ candidatoId, tipo, archivo, candidatoNombre = '' }) => {
+export const guardarDocumento = async ({
+  candidatoId,
+  tipo,
+  archivo,
+  candidatoNombre = '',
+  autorizacion = null,
+}) => {
   const subidos = [];
   const preparado = await prepararArchivo(tipo, archivo, candidatoId, subidos, candidatoNombre);
+  preparado.archivo.autorizacionTranscripcion = Boolean(
+    autorizacion?.autorizacionTranscripcion,
+  );
+  preparado.archivo.fechaAutorizacion = autorizacion?.fechaAutorizacion ?? null;
   try {
     await dbArchivos.insertar(candidatoId, preparado.archivo);
     const documento = await procesarDocumento(preparado.archivo, preparado.buffer);

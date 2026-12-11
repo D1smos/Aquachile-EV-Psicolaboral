@@ -21,6 +21,7 @@ export const {
   dbAnalisisIA,
   dbEntrevistas,
   dbGoogleCredenciales,
+  dbNotificaciones,
 } = modulo;
 
 export const migrarJsonSiExiste = modulo.migrarJsonSiExiste ?? (async () => 0);

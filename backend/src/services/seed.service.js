@@ -4,7 +4,7 @@ import { dbCandidatos, dbOfertas, dbHistorial, migrarJsonSiExiste, migrarLegado 
 import { entorno } from '../config/entorno.js';
 import { ESTADOS_PROCESO } from '../domain/constantes.js';
 import { logger } from '../utils/logger.js';
-import { buscarPorEmail, crearAnalista, crearEvaluador } from './auth.service.js';
+import { buscarPorEmail, crearAnalista, crearEvaluador, crearJefatura } from './auth.service.js';
 import { evaluarRespuestas } from './evaluacion.service.js';
 
 export const RONDAS_DEMO = [
@@ -42,6 +42,15 @@ const sembrarAnalista = async () => {
   }
   await crearAnalista({ nombre, email, password });
   logger.info('Cuenta de analista inicializada');
+};
+
+const sembrarJefatura = async () => {
+  const { email, nombre, password } = entorno.jefatura;
+  if ((await buscarPorEmail(email)) || !email || !password) {
+    return;
+  }
+  await crearJefatura({ nombre, email, password });
+  logger.info('Cuenta de jefatura inicializada');
 };
 
 const sembrarDemo = async () => {
@@ -109,6 +118,7 @@ export const inicializarBaseDatos = async () => {
   await migrarLegado();
   await sembrarEvaluador();
   await sembrarAnalista();
+  await sembrarJefatura();
   await sembrarOfertas();
   if (entorno.seedDemo) {
     await sembrarDemo();
@@ -122,6 +132,7 @@ export const reiniciarDemo = async () => {
   ]);
   await sembrarEvaluador();
   await sembrarAnalista();
+  await sembrarJefatura();
   const existentes = await dbCandidatos.listarTodos();
   for (const candidato of existentes) {
     await dbCandidatos.eliminar(candidato.id);

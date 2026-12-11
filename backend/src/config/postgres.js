@@ -87,6 +87,18 @@ const ESQUEMA = `
     bucket TEXT,
     hash TEXT,
     deletedAt TEXT,
+    autorizacionTranscripcion BOOLEAN NOT NULL DEFAULT false,
+    fechaAutorizacion TEXT,
+    creadoEn TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS notificaciones_correo (
+    id TEXT PRIMARY KEY,
+    tipo TEXT NOT NULL,
+    destinatario TEXT,
+    asunto TEXT,
+    estado TEXT NOT NULL,
+    error TEXT,
+    candidatoId TEXT,
     creadoEn TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS historial_etapas (
@@ -170,6 +182,7 @@ const ESQUEMA = `
   CREATE INDEX IF NOT EXISTS idx_entrevistas_fecha ON entrevistas(fechaInicio, fechaFin);
   CREATE INDEX IF NOT EXISTS idx_entrevistas_candidato ON entrevistas(candidatoId, fechaInicio);
   CREATE INDEX IF NOT EXISTS idx_google_credenciales_usuario ON google_credenciales(usuarioEmail);
+  CREATE INDEX IF NOT EXISTS idx_notificaciones_candidato ON notificaciones_correo(candidatoId, creadoEn);
 `;
 
 let pool = null;
@@ -214,6 +227,15 @@ const MAPA_COLUMNAS = Object.fromEntries(
     'titulo',
     'lugar',
     'notas',
+    'autorizacionTranscripcion',
+    'fechaAutorizacion',
+    'motivoCierre',
+    'observacionCierre',
+    'cerradaPor',
+    'fechaCierre',
+    'tipo',
+    'destinatario',
+    'asunto',
   ].map((columna) => [columna.toLowerCase(), columna]),
 );
 
@@ -251,6 +273,15 @@ const asegurarEsquema = async () => {
     );
     for (const columna of ['storageKey', 'proveedor', 'bucket', 'hash', 'deletedAt']) {
       await obtenerPool().query(`ALTER TABLE archivos ADD COLUMN IF NOT EXISTS ${columna} TEXT`);
+    }
+    await obtenerPool().query(
+      'ALTER TABLE archivos ADD COLUMN IF NOT EXISTS autorizacionTranscripcion BOOLEAN NOT NULL DEFAULT false',
+    );
+    await obtenerPool().query(
+      'ALTER TABLE archivos ADD COLUMN IF NOT EXISTS fechaAutorizacion TEXT',
+    );
+    for (const columna of ['motivoCierre', 'observacionCierre', 'cerradaPor', 'fechaCierre']) {
+      await obtenerPool().query(`ALTER TABLE ofertas ADD COLUMN IF NOT EXISTS ${columna} TEXT`);
     }
     await obtenerPool().query(
       'ALTER TABLE documento_textos ADD COLUMN IF NOT EXISTS anosExperiencia INTEGER NOT NULL DEFAULT 0',
@@ -955,7 +986,7 @@ export const dbOfertas = {
   },
   actualizar: async (id, cambios) => {
     await asegurarEsquema();
-    const campos = ['titulo', 'descripcion', 'ubicacion', 'familiaCargo', 'categoria', 'modalidad', 'fechaPublicacion', 'cupos', 'estado', 'funciones', 'requisitos', 'beneficios', 'sueldo', 'actualizadoEn'].filter((campo) => cambios[campo] !== undefined);
+    const campos = ['titulo', 'descripcion', 'ubicacion', 'familiaCargo', 'categoria', 'modalidad', 'fechaPublicacion', 'cupos', 'estado', 'funciones', 'requisitos', 'beneficios', 'sueldo', 'motivoCierre', 'observacionCierre', 'cerradaPor', 'fechaCierre', 'actualizadoEn'].filter((campo) => cambios[campo] !== undefined);
     if (!campos.length) return dbOfertas.obtener(id);
     const resultado = await obtenerPool().query(`UPDATE ofertas SET ${campos.map((campo, i) => `${campo} = $${i + 1}`).join(', ')} WHERE id = $${campos.length + 1}`, [...campos.map((campo) => cambios[campo]), String(id)]);
     return resultado.rowCount ? dbOfertas.obtener(id) : null;
@@ -997,6 +1028,59 @@ export const dbHistorial = {
       [String(candidatoId)],
     );
     return resultado.rows.map((evento) => normalizarFila(evento));
+  },
+};
+
+export const dbNotificaciones = {
+  registrar: async ({ tipo, destinatario = null, asunto = null, estado, error = null, candidatoId = null }) => {
+    await asegurarEsquema();
+    const evento = {
+      id: crypto.randomUUID(),
+      tipo: String(tipo),
+      destinatario: destinatario ? String(destinatario) : null,
+      asunto: asunto ? String(asunto) : null,
+      estado: String(estado),
+      error: error ? String(error) : null,
+      candidatoId: candidatoId ? String(candidatoId) : null,
+      creadoEn: new Date().toISOString(),
+    };
+    await obtenerPool().query(
+      `INSERT INTO notificaciones_correo
+        (id, tipo, destinatario, asunto, estado, error, candidatoId, creadoEn)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        evento.id,
+        evento.tipo,
+        evento.destinatario,
+        evento.asunto,
+        evento.estado,
+        evento.error,
+        evento.candidatoId,
+        evento.creadoEn,
+      ],
+    );
+    return evento;
+  },
+  listarPorCandidato: async (candidatoId) => {
+    await asegurarEsquema();
+    const resultado = await obtenerPool().query(
+      'SELECT * FROM notificaciones_correo WHERE candidatoId = $1 ORDER BY creadoEn ASC',
+      [String(candidatoId)],
+    );
+    return resultado.rows.map((evento) => normalizarFila(evento));
+  },
+  listar: async ({ limite = 50 } = {}) => {
+    await asegurarEsquema();
+    const resultado = await obtenerPool().query(
+      'SELECT * FROM notificaciones_correo ORDER BY creadoEn DESC LIMIT $1',
+      [Math.min(Math.max(Number(limite) || 50, 1), 200)],
+    );
+    return resultado.rows.map((evento) => normalizarFila(evento));
+  },
+  contar: async () => {
+    await asegurarEsquema();
+    const resultado = await obtenerPool().query('SELECT COUNT(*) AS total FROM notificaciones_correo');
+    return Number(resultado.rows[0]?.total ?? 0);
   },
 };
 

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { dbOfertas } from '../config/baseDatos.js';
+import { LISTA_MOTIVOS_CIERRE } from '../domain/constantes.js';
 import { ErrorHttp } from '../utils/ErrorHttp.js';
 import { envolver } from '../utils/envolver.js';
 
@@ -63,8 +64,40 @@ export const actualizarOferta = envolver(async (req, res) => {
 });
 
 export const cambiarEstadoOferta = envolver(async (req, res) => {
-  if (!ESTADOS.has(req.body?.estado)) throw new ErrorHttp('Estado de oferta no válido', 400);
-  const oferta = await dbOfertas.actualizar(req.params.id, { estado: req.body.estado, actualizadoEn: new Date().toISOString() });
+  const estado = req.body?.estado;
+  if (!ESTADOS.has(estado)) throw new ErrorHttp('Estado de oferta no válido', 400);
+
+  const ahora = new Date().toISOString();
+  const cambios = { estado, actualizadoEn: ahora };
+
+  if (estado === 'cerrada') {
+    const motivoCierre = String(req.body?.motivoCierre ?? '').trim();
+    if (!LISTA_MOTIVOS_CIERRE.includes(motivoCierre)) {
+      throw new ErrorHttp('Indica el motivo de cierre de la oferta', 400, [
+        {
+          campo: 'motivoCierre',
+          mensaje: `Usa uno de: ${LISTA_MOTIVOS_CIERRE.join(', ')}`,
+        },
+      ]);
+    }
+    const observacionCierre = String(req.body?.observacionCierre ?? '').trim();
+    if (observacionCierre.length > 500) {
+      throw new ErrorHttp('La observación de cierre no supera los 500 caracteres', 400, [
+        { campo: 'observacionCierre', mensaje: 'Máximo 500 caracteres' },
+      ]);
+    }
+    cambios.motivoCierre = motivoCierre;
+    cambios.observacionCierre = observacionCierre || null;
+    cambios.cerradaPor = req.usuario?.email ?? null;
+    cambios.fechaCierre = ahora;
+  } else if (estado === 'publicada') {
+    cambios.motivoCierre = null;
+    cambios.observacionCierre = null;
+    cambios.cerradaPor = null;
+    cambios.fechaCierre = null;
+  }
+
+  const oferta = await dbOfertas.actualizar(req.params.id, cambios);
   if (!oferta) throw new ErrorHttp('Oferta no encontrada', 404);
   res.json({ ok: true, oferta });
 });

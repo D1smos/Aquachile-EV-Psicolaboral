@@ -105,6 +105,13 @@ export const entorno = Object.freeze({
     nombre: process.env.ANALISTA_NOMBRE ?? 'Analista de Reclutamiento',
     password: process.env.ANALISTA_PASSWORD ?? '',
   },
+  jefatura: {
+    email: process.env.JEFATURA_EMAIL ?? 'jefatura@aquachile.cl',
+    nombre: process.env.JEFATURA_NOMBRE ?? 'Jefatura de Reclutamiento',
+    password:
+      process.env.JEFATURA_PASSWORD ??
+      (process.env.NODE_ENV === 'production' ? '' : 'Jefatura2026!'),
+  },
   directorios: {
     uploads: aRuta(process.env.DIRECTORIO_UPLOADS, path.join(raizBackend, 'uploads')),
     datos: aRuta(process.env.DIRECTORIO_DATOS, path.join(raizBackend, 'data')),

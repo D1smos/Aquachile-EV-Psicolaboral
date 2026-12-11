@@ -13,6 +13,10 @@ CREATE TABLE IF NOT EXISTS ofertas (
   requisitos TEXT NOT NULL DEFAULT '',
   beneficios TEXT NOT NULL DEFAULT '',
   sueldo TEXT NOT NULL DEFAULT '',
+  motivoCierre TEXT,
+  observacionCierre TEXT,
+  cerradaPor TEXT,
+  fechaCierre TEXT,
   creadoEn TEXT NOT NULL,
   actualizadoEn TEXT NOT NULL
 );

@@ -91,6 +91,18 @@ const ESQUEMA = `
     bucket TEXT,
     hash TEXT,
     deletedAt TEXT,
+    autorizacionTranscripcion INTEGER NOT NULL DEFAULT 0,
+    fechaAutorizacion TEXT,
+    creadoEn TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS notificaciones_correo (
+    id TEXT PRIMARY KEY,
+    tipo TEXT NOT NULL,
+    destinatario TEXT,
+    asunto TEXT,
+    estado TEXT NOT NULL,
+    error TEXT,
+    candidatoId TEXT,
     creadoEn TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS historial_etapas (
@@ -169,6 +181,7 @@ const ESQUEMA = `
   CREATE INDEX IF NOT EXISTS idx_entrevistas_fecha ON entrevistas(fechaInicio, fechaFin);
   CREATE INDEX IF NOT EXISTS idx_entrevistas_candidato ON entrevistas(candidatoId, fechaInicio);
   CREATE INDEX IF NOT EXISTS idx_google_credenciales_usuario ON google_credenciales(usuarioEmail);
+  CREATE INDEX IF NOT EXISTS idx_notificaciones_candidato ON notificaciones_correo(candidatoId, creadoEn);
 `;
 
 const rutaBd = () => path.join(entorno.directorios.datos, NOMBRE_BD);
@@ -196,6 +209,11 @@ const obtenerBd = () => {
         instancia.exec(`ALTER TABLE ofertas ADD COLUMN ${columna} ${tipo} NOT NULL DEFAULT ${defecto}`);
       }
     }
+    for (const columna of ['motivoCierre', 'observacionCierre', 'cerradaPor', 'fechaCierre']) {
+      if (!columnasOferta.has(columna)) {
+        instancia.exec(`ALTER TABLE ofertas ADD COLUMN ${columna} TEXT`);
+      }
+    }
     const columnas = instancia.prepare('PRAGMA table_info(candidatos)').all().map((fila) => fila.name);
     if (!columnas.includes('consentimiento')) {
       instancia.exec('ALTER TABLE candidatos ADD COLUMN consentimiento INTEGER NOT NULL DEFAULT 0');
@@ -208,6 +226,12 @@ const obtenerBd = () => {
       if (!columnasArchivos.includes(columna)) {
         instancia.exec(`ALTER TABLE archivos ADD COLUMN ${columna} TEXT`);
       }
+    }
+    if (!columnasArchivos.includes('autorizacionTranscripcion')) {
+      instancia.exec('ALTER TABLE archivos ADD COLUMN autorizacionTranscripcion INTEGER NOT NULL DEFAULT 0');
+    }
+    if (!columnasArchivos.includes('fechaAutorizacion')) {
+      instancia.exec('ALTER TABLE archivos ADD COLUMN fechaAutorizacion TEXT');
     }
     const columnasDocumentos = instancia.prepare('PRAGMA table_info(documento_textos)').all().map((fila) => fila.name);
     if (!columnasDocumentos.includes('anosExperiencia')) {
@@ -248,7 +272,7 @@ export const dbOfertas = {
     return dbOfertas.obtener(oferta.id);
   },
   actualizar: async (id, cambios) => {
-    const campos = ['titulo', 'descripcion', 'ubicacion', 'familiaCargo', 'categoria', 'modalidad', 'fechaPublicacion', 'cupos', 'estado', 'funciones', 'requisitos', 'beneficios', 'sueldo', 'actualizadoEn'].filter((campo) => cambios[campo] !== undefined);
+    const campos = ['titulo', 'descripcion', 'ubicacion', 'familiaCargo', 'categoria', 'modalidad', 'fechaPublicacion', 'cupos', 'estado', 'funciones', 'requisitos', 'beneficios', 'sueldo', 'motivoCierre', 'observacionCierre', 'cerradaPor', 'fechaCierre', 'actualizadoEn'].filter((campo) => cambios[campo] !== undefined);
     if (!campos.length) return dbOfertas.obtener(id);
     const valores = campos.map((campo) => cambios[campo]);
     const resultado = obtenerBd().prepare(`UPDATE ofertas SET ${campos.map((campo) => `${campo} = ?`).join(', ')} WHERE id = ?`).run(...valores, String(id));
@@ -338,6 +362,8 @@ const COLUMNAS_ARCHIVO = [
   'bucket',
   'hash',
   'deletedAt',
+  'autorizacionTranscripcion',
+  'fechaAutorizacion',
   'creadoEn',
 ];
 
@@ -911,6 +937,50 @@ export const dbHistorial = {
       .prepare('SELECT * FROM historial_etapas WHERE candidatoId = ? ORDER BY creadoEn ASC')
       .all(String(candidatoId))
       .map((evento) => ({ ...evento })),
+};
+
+export const dbNotificaciones = {
+  registrar: async ({ tipo, destinatario = null, asunto = null, estado, error = null, candidatoId = null }) => {
+    const evento = {
+      id: crypto.randomUUID(),
+      tipo: String(tipo),
+      destinatario: destinatario ? String(destinatario) : null,
+      asunto: asunto ? String(asunto) : null,
+      estado: String(estado),
+      error: error ? String(error) : null,
+      candidatoId: candidatoId ? String(candidatoId) : null,
+      creadoEn: new Date().toISOString(),
+    };
+    obtenerBd()
+      .prepare(
+        `INSERT INTO notificaciones_correo
+          (id, tipo, destinatario, asunto, estado, error, candidatoId, creadoEn)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        evento.id,
+        evento.tipo,
+        evento.destinatario,
+        evento.asunto,
+        evento.estado,
+        evento.error,
+        evento.candidatoId,
+        evento.creadoEn,
+      );
+    return evento;
+  },
+  listarPorCandidato: async (candidatoId) =>
+    obtenerBd()
+      .prepare('SELECT * FROM notificaciones_correo WHERE candidatoId = ? ORDER BY creadoEn ASC')
+      .all(String(candidatoId))
+      .map((evento) => ({ ...evento })),
+  listar: async ({ limite = 50 } = {}) =>
+    obtenerBd()
+      .prepare('SELECT * FROM notificaciones_correo ORDER BY creadoEn DESC LIMIT ?')
+      .all(Math.min(Math.max(Number(limite) || 50, 1), 200))
+      .map((evento) => ({ ...evento })),
+  contar: async () =>
+    Number(obtenerBd().prepare('SELECT COUNT(*) AS total FROM notificaciones_correo').get()?.total ?? 0),
 };
 
 const existeTabla = (nombre) =>
