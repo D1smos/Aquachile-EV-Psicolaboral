@@ -213,4 +213,12 @@ describe('Ficha del candidato', () => {
     montar();
     expect(await screen.findByRole('alert')).toHaveTextContent(/No se encontró la ficha/i);
   });
+
+  it('en modo jefatura oculta agendar entrevista y muestra solo lectura', async () => {
+    mocks.rol.valor = 'jefatura';
+    montar();
+    expect(await screen.findByText('Ana Pérez')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Agendar entrevista/i })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Solo lectura').length).toBeGreaterThan(0);
+  });
 });

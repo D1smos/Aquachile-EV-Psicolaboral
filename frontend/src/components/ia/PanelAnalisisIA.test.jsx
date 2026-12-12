@@ -7,12 +7,19 @@ const mocks = vi.hoisted(() => ({
   obtener: vi.fn(),
   generar: vi.fn(),
   revisar: vi.fn(),
+  solicitarAsistenciaEvaluacion: vi.fn(),
+  usuario: { nombre: 'Evaluador Demo', email: 'evaluador@aquachile.cl', rol: 'psicologo' },
+}));
+
+vi.mock('../../context/AuthContext.jsx', () => ({
+  useAuth: () => ({ usuario: mocks.usuario }),
 }));
 
 vi.mock('../../services/analisisIA.js', () => ({
   obtenerAnalisisIA: mocks.obtener,
   generarAnalisisIA: mocks.generar,
   revisarAnalisisIA: mocks.revisar,
+  solicitarAsistenciaEvaluacion: mocks.solicitarAsistenciaEvaluacion,
 }));
 
 const ANALISIS = {
@@ -69,6 +76,10 @@ describe('PanelAnalisisIA', () => {
     mocks.obtener.mockReset();
     mocks.generar.mockReset();
     mocks.revisar.mockReset();
+    mocks.solicitarAsistenciaEvaluacion.mockReset();
+    mocks.usuario.nombre = 'Evaluador Demo';
+    mocks.usuario.email = 'evaluador@aquachile.cl';
+    mocks.usuario.rol = 'psicologo';
   });
 
   afterEach(() => {
@@ -91,21 +102,37 @@ describe('PanelAnalisisIA', () => {
     expect(mocks.generar).toHaveBeenCalledWith('c1', { cargo: 'Analista de Sistemas' });
   });
 
-  it('permite marcar un análisis como revisado', async () => {
+  it('muestra ficha de IA responsable y cambia estado al confirmar revisión humana', async () => {
     const user = userEvent.setup();
     mocks.obtener.mockResolvedValue({ ultimo: ANALISIS, historial: [ANALISIS] });
-    mocks.revisar.mockResolvedValue({
-      analisis: { ...ANALISIS, estado: 'revisado' },
-    });
+    mocks.revisar.mockResolvedValue({ analisis: { ...ANALISIS, estado: 'revisado' } });
 
     render(<PanelAnalisisIA candidato={candidato} puedeEvaluar />);
 
-    expect(await screen.findByText(ANALISIS.resultado.resumen)).toBeInTheDocument();
-    const aprobar = screen.getByRole('button', { name: /Aprobar \/ Marcar revisado/ });
-    await user.click(aprobar);
+    expect(await screen.findByText('IA responsable (transparencia)')).toBeInTheDocument();
+    expect(screen.getByText(/Modelo/)).toBeInTheDocument();
+    expect(screen.getAllByText(/modelo-ia/).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Criterios/)).toBeInTheDocument();
+    expect(screen.getByText(/Síntesis del CV/)).toBeInTheDocument();
+    expect(screen.getByText(/Sesgos posibles/)).toBeInTheDocument();
+    expect(screen.getByText(/Dependencia de palabras clave/)).toBeInTheDocument();
+    expect(screen.getByText(/Límites/)).toBeInTheDocument();
+    expect(screen.getByText(/no diagnostica rasgos psicolaborales/i)).toBeInTheDocument();
+    expect(screen.getByText(/Revisión humana obligatoria/)).toBeInTheDocument();
+    expect(screen.getByText(/Prohibido el descarte automático/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Descartar/i })).not.toBeInTheDocument();
 
+    const aprobar = screen.getByRole('button', { name: /Aprobar \/ Marcar revisado/ });
+    expect(screen.getByText('Pendiente de revisión humana')).toBeInTheDocument();
+    expect(aprobar).toBeDisabled();
+
+    await user.click(screen.getByRole('checkbox', { name: /Confirmo que revisaré y validaré manualmente esta salida de IA/i }));
+    expect(screen.getByText('Revisado por especialista')).toBeInTheDocument();
+    expect(screen.getByText(/Evaluador Demo/)).toBeInTheDocument();
+    expect(aprobar).toBeEnabled();
+
+    await user.click(aprobar);
     expect(mocks.revisar).toHaveBeenCalledWith('a1', { estado: 'revisado' });
-    await waitFor(() => expect(aprobar).toBeDisabled());
   });
 
   it('oculta la generación cuando el usuario no es evaluador', async () => {
@@ -117,5 +144,20 @@ describe('PanelAnalisisIA', () => {
       await screen.findByText('La generación está disponible para el perfil evaluador.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Generar análisis IA/ })).not.toBeInTheDocument();
+  });
+
+  it('bloquea disparo de análisis IA para rol jefatura y mantiene solo consulta', async () => {
+    mocks.usuario.rol = 'jefatura';
+    mocks.obtener.mockResolvedValue({ ultimo: ANALISIS, historial: [ANALISIS] });
+
+    render(<PanelAnalisisIA candidato={candidato} puedeEvaluar />);
+
+    expect(await screen.findByText(ANALISIS.resultado.resumen)).toBeInTheDocument();
+    expect(screen.getByText('IA responsable (transparencia)')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Generar análisis IA/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Actualizar observación/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Aprobar \/ Marcar revisado/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Re-analizar/ })).not.toBeInTheDocument();
+    expect(mocks.generar).not.toHaveBeenCalled();
   });
 });

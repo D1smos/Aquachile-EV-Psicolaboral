@@ -196,4 +196,33 @@ describe('Dashboard', () => {
     expect(screen.queryByText('Editar')).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Ver historial de etapas' })).toHaveLength(3);
   });
+
+  it('muestra modo solo lectura para jefatura y bloquea acciones de edición', async () => {
+    mocks.rol = 'jefatura';
+    renderDashboard();
+
+    expect(await screen.findByText('Ana Pérez')).toBeInTheDocument();
+    expect(screen.getByText('Solo lectura')).toBeInTheDocument();
+    expect(screen.queryByText('Nuevo candidato')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Evaluar candidato')).not.toBeInTheDocument();
+    expect(screen.queryByText('Editar')).not.toBeInTheDocument();
+  });
+
+  it('muestra feedback de notificación Resend cuando la API devuelve resultado de correo', async () => {
+    mocks.rol = 'psicologo';
+    mocks.apiPatch.mockResolvedValue({
+      candidato: { ...CANDIDATOS[2], estado: 'En Proceso' },
+      mensaje: 'Estado actualizado a "En Proceso"',
+      correo: { enviado: false, motivo: 'modo prueba', tipo: 'avance_proceso', destinatario: 'diego@correo.cl' },
+    });
+    const user = userEvent.setup();
+    renderDashboard();
+    expect(await screen.findByText('Ana Pérez')).toBeInTheDocument();
+    // abre modal evaluación y cambia estado para disparar cambiarEstado()
+    await user.click(screen.getAllByRole('button', { name: /Evaluar/i })[0]);
+    const select = (await screen.findAllByLabelText(/Cambiar estado/i))[0];
+    await user.selectOptions(select, 'En Proceso');
+    expect(await screen.findByText(/Notificación por correo/i)).toBeInTheDocument();
+    expect(screen.getByText(/registrado con error\/modo prueba/i)).toBeInTheDocument();
+  });
 });

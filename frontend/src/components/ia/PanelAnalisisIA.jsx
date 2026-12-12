@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import useAnalisisIA from '../../hooks/useAnalisisIA.js';
 import { solicitarAsistenciaEvaluacion } from '../../services/analisisIA.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useIdioma } from '../../context/IdiomaContext.jsx';
 import EstadoAnalisis from './EstadoAnalisis.jsx';
 import ListaEvidencias from './ListaEvidencias.jsx';
@@ -24,6 +25,9 @@ function Hallazgo({ item, t }) {
 
 export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
   const { t } = useIdioma();
+  const { usuario } = useAuth();
+  const esJefatura = usuario?.rol === 'jefatura';
+  const puedeOperar = puedeEvaluar && !esJefatura;
   const {
     analisis,
     cargando,
@@ -38,6 +42,7 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
   const [asistencia, setAsistencia] = useState(null);
   const [generandoAsistencia, setGenerandoAsistencia] = useState(false);
   const [errorAsistencia, setErrorAsistencia] = useState(null);
+  const [revisionHumanaConfirmada, setRevisionHumanaConfirmada] = useState(false);
 
   const resultado = analisis?.resultado ?? null;
   const cargo = candidato?.cargo ?? '';
@@ -62,6 +67,7 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
     ejecutar(estado, () => revisar({ estado }));
 
   const generarObservacion = async () => {
+    if (!revisionHumanaConfirmada) return;
     setGenerandoAsistencia(true);
     setErrorAsistencia(null);
     try {
@@ -125,7 +131,7 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
         <div className="analisis-ia-vacio-panel">
           <i className="bi bi-robot" aria-hidden="true" />
           <p>{t('ia.sinAnalisis')}</p>
-          {puedeEvaluar ? (
+          {puedeOperar ? (
             <button
               type="button"
               className="boton boton-primario"
@@ -143,7 +149,7 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
               )}
             </button>
           ) : (
-            <small>{t('ia.soloEvaluador')}</small>
+            <small>{esJefatura ? t('ia.soloLecturaJefatura') : t('ia.soloEvaluador')}</small>
           )}
         </div>
       )}
@@ -152,18 +158,54 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
         <>
           <EstadoAnalisis analisis={analisis} cacheHit={cacheHit} />
 
+          <section className="analisis-ia-bloque" aria-label={t('ia.responsableTitulo')}>
+            <h4><i className="bi bi-shield-check" aria-hidden="true" /> {t('ia.responsableTitulo')}</h4>
+            <div className="row g-2">
+              <div className="col-12 col-md-6">
+                <p className="mb-1"><strong>{t('ia.modeloEtiqueta')}:</strong> {analisis.modelo || analisis?.resultado?.modelo || t('ia.modeloNoDisponible')}</p>
+                <p className="mb-1"><strong>{t('ia.criteriosEtiqueta')}:</strong> {t('ia.criteriosTexto')}</p>
+              </div>
+              <div className="col-12 col-md-6">
+                <p className="mb-1"><strong>{t('ia.sesgosEtiqueta')}:</strong> {t('ia.sesgosTexto')}</p>
+                <p className="mb-0"><strong>{t('ia.limitesEtiqueta')}:</strong> {t('ia.limitesTexto')}</p>
+              </div>
+            </div>
+            <div className="alert alert-warning mt-3 mb-2" role="alert">
+              <strong>{t('ia.revisionHumanaObligatoria')}</strong> — {t('ia.prohibidoDescarte')}
+            </div>
+            <label className="form-check">
+              <input
+                className="form-check-input"
+                type="checkbox"
+                checked={revisionHumanaConfirmada}
+                onChange={(e) => setRevisionHumanaConfirmada(e.target.checked)}
+                disabled={esJefatura}
+              />
+              <span className="form-check-label">{t('ia.confirmacionRevision')}</span>
+            </label>
+            <p className="small mt-2 mb-0">
+              <span className={`badge rounded-pill ${revisionHumanaConfirmada ? 'text-bg-success' : 'text-bg-secondary'}`}>
+                {revisionHumanaConfirmada ? t('ia.revisadoPorEspecialista') : t('ia.pendienteRevisionHumana')}
+              </span>
+              {revisionHumanaConfirmada && usuario && (
+                <span className="ms-2 text-muted">({usuario.nombre || usuario.email}{usuario.rol ? ` · ${usuario.rol}` : ''})</span>
+              )}
+            </p>
+          </section>
+
           <section className="analisis-ia-bloque analisis-ia-asistencia">
             <div className="analisis-ia-asistencia-cabecera">
               <div>
                 <h4><i className="bi bi-pencil-square" aria-hidden="true" /> {t('ia.observacion')}</h4>
                 <small>{t('ia.observacionDetalle')}</small>
               </div>
-              {puedeEvaluar && (
+              {puedeOperar && (
                 <button
                   type="button"
                   className="boton boton-secundario boton-sm"
                   onClick={generarObservacion}
-                  disabled={generandoAsistencia}
+                  disabled={generandoAsistencia || !revisionHumanaConfirmada}
+                  title={!revisionHumanaConfirmada ? t('ia.requiereConfirmacionHumana') : undefined}
                 >
                   {generandoAsistencia ? (
                     <>
@@ -297,13 +339,14 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
             </p>
           </div>
 
-          {puedeEvaluar && (
+          {puedeOperar && (
             <div className="analisis-ia-acciones">
               <button
                 type="button"
                 className="boton boton-primario"
                 onClick={() => marcarRevision('revisado')}
-                disabled={cargando || analisis.estado === 'revisado'}
+                disabled={cargando || analisis.estado === 'revisado' || !revisionHumanaConfirmada}
+                title={!revisionHumanaConfirmada ? t('ia.requiereConfirmacionHumana') : undefined}
               >
                 {accion === 'revisado' ? (
                   <>
@@ -314,14 +357,6 @@ export default function PanelAnalisisIA({ candidato, puedeEvaluar = false }) {
                     <i className="bi bi-check2-circle" aria-hidden="true" /> {t('ia.aprobar')}
                   </>
                 )}
-              </button>
-              <button
-                type="button"
-                className="boton boton-peligro"
-                onClick={() => marcarRevision('descartado')}
-                disabled={cargando || analisis.estado === 'descartado'}
-              >
-                <i className="bi bi-x-circle" aria-hidden="true" /> {t('ia.descartar')}
               </button>
               <button
                 type="button"
