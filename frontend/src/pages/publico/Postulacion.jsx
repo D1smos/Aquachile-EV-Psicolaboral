@@ -18,11 +18,13 @@ const FORM_INICIAL = {
   telefono: '',
   familiaCargo: '',
   cargo: '',
+  ofertaId: '',
   formacion: '',
   disponibilidad: '',
   aniosExperiencia: '',
   motivacion: '',
   aceptaPrivacidad: false,
+  consentimientoTranscripcion: false,
 };
 
 const ARCHIVOS_MAXIMOS = 4;
@@ -57,6 +59,9 @@ export default function Postulacion() {
   const [enviado, setEnviado] = useState(null);
   const [catalogo, setCatalogo] = useState(null);
   const [errorCatalogo, setErrorCatalogo] = useState(null);
+  const [ofertas, setOfertas] = useState([]);
+  const [errorOfertas, setErrorOfertas] = useState(null);
+  const [cargandoOfertas, setCargandoOfertas] = useState(true);
 
   const cargarCatalogo = async () => {
     setErrorCatalogo(null);
@@ -67,8 +72,23 @@ export default function Postulacion() {
     }
   };
 
+  const cargarOfertas = async () => {
+    setErrorOfertas(null);
+    setCargandoOfertas(true);
+    try {
+      const respuesta = await api.ofertasPublicas();
+      setOfertas(Array.isArray(respuesta?.ofertas) ? respuesta.ofertas : []);
+    } catch (error) {
+      setErrorOfertas(error.message);
+      setOfertas([]);
+    } finally {
+      setCargandoOfertas(false);
+    }
+  };
+
   useEffect(() => {
     cargarCatalogo();
+    cargarOfertas();
   }, []);
 
   useEffect(() => {
@@ -78,19 +98,25 @@ export default function Postulacion() {
     const familiaSolicitada =
       searchParams.get('familiaCargo') ?? searchParams.get('categoria') ?? '';
     if (!ofertaId && !cargo && !familiaSolicitada) return;
+
+    const ofertaPublicada = ofertas.find((item) => item.id === ofertaId);
+    const cargoReal = ofertaPublicada?.titulo ?? cargo ?? '';
     const familiaCargo =
-      catalogo.familiasCargos[familiaSolicitada] !== undefined
-        ? familiaSolicitada
-        : Object.keys(catalogo.familiasCargos).find((familia) =>
-            catalogo.familiasCargos[familia].includes(cargo),
-          ) ?? '';
+      (ofertaPublicada?.familiaCargo && catalogo.familiasCargos[ofertaPublicada.familiaCargo] !== undefined
+        ? ofertaPublicada.familiaCargo
+        : catalogo.familiasCargos[familiaSolicitada] !== undefined
+          ? familiaSolicitada
+          : Object.keys(catalogo.familiasCargos).find((familia) =>
+              catalogo.familiasCargos[familia].includes(cargoReal),
+            ) ?? '');
+
     setFormulario((previo) => ({
       ...previo,
-      oferta_id: ofertaId ?? '',
-      cargo: cargo ?? previo.cargo,
+      ofertaId: ofertaId ?? previo.ofertaId,
+      cargo: cargoReal || previo.cargo,
       familiaCargo: familiaCargo || previo.familiaCargo,
     }));
-  }, [catalogo, searchParams]);
+  }, [catalogo, ofertas, searchParams]);
 
   useEffect(() => {
     const ofertaId = searchParams.get('oferta_id') ?? searchParams.get('ofertaId');
@@ -110,7 +136,7 @@ export default function Postulacion() {
             ) ?? oferta.familiaCargo;
         setFormulario((previo) => ({
           ...previo,
-          oferta_id: ofertaId,
+          ofertaId,
           cargo: oferta.titulo,
           familiaCargo: familiaCargo || previo.familiaCargo,
         }));
@@ -125,7 +151,7 @@ export default function Postulacion() {
   }, [catalogo, searchParams]);
 
   const modificar = (evento) => {
-    const { name, value } = evento.target;
+    const { name, value, type, checked } = evento.target;
 
     if (name === 'rut') {
       setFormulario((previo) => ({ ...previo, rut: formatearRut(value) }));
@@ -136,11 +162,23 @@ export default function Postulacion() {
       return;
     }
     if (name === 'familiaCargo') {
-      setFormulario((previo) => ({ ...previo, familiaCargo: value, cargo: '' }));
+      setFormulario((previo) => ({ ...previo, familiaCargo: value, cargo: '', ofertaId: '' }));
       return;
     }
-    if (name === 'aceptaPrivacidad') {
-      setFormulario((previo) => ({ ...previo, aceptaPrivacidad: evento.target.checked }));
+    if (name === 'cargo') {
+      const ofertaSeleccionada = ofertas.find(
+        (item) => item.titulo === value && (!formulario.familiaCargo || item.familiaCargo === formulario.familiaCargo),
+      );
+      setFormulario((previo) => ({
+        ...previo,
+        cargo: value,
+        ofertaId: ofertaSeleccionada?.id ?? '',
+        familiaCargo: ofertaSeleccionada?.familiaCargo ?? previo.familiaCargo,
+      }));
+      return;
+    }
+    if (name === 'aceptaPrivacidad' || name === 'consentimientoTranscripcion') {
+      setFormulario((previo) => ({ ...previo, [name]: type === 'checkbox' ? checked : value }));
       return;
     }
     setFormulario((previo) => ({ ...previo, [name]: value }));
@@ -192,7 +230,17 @@ export default function Postulacion() {
 
     setEnviando(true);
     const datos = new FormData();
-    Object.entries(formulario).forEach(([clave, valor]) => datos.append(clave, valor));
+    Object.entries(formulario).forEach(([clave, valor]) => {
+      if (clave === 'ofertaId') return;
+      if (typeof valor === 'boolean') {
+        datos.append(clave, String(valor));
+      } else {
+        datos.append(clave, valor);
+      }
+    });
+    if (formulario.ofertaId) {
+      datos.append('ofertaId', formulario.ofertaId);
+    }
     datos.append('cv', cv);
     antecedentes.forEach((archivo) => datos.append('antecedentes', archivo));
 
@@ -250,8 +298,19 @@ export default function Postulacion() {
   }
 
   const familias = catalogo ? Object.keys(catalogo.familiasCargos) : [];
-  const cargos = catalogo?.familiasCargos[formulario.familiaCargo] ?? [];
-  const ofertaBloqueada = Boolean(formulario.oferta_id);
+  const ofertasVisibles = ofertas.filter(
+    (oferta) => !formulario.familiaCargo || oferta.familiaCargo === formulario.familiaCargo,
+  );
+  const cargos = ofertasVisibles.length
+    ? [...new Map(ofertasVisibles.map((oferta) => [oferta.titulo, oferta])).values()]
+    : (catalogo?.familiasCargos[formulario.familiaCargo] ?? []).map((cargo) => ({
+        id: '',
+        titulo: cargo,
+        familiaCargo: formulario.familiaCargo,
+        ubicacion: '',
+        modalidad: '',
+      }));
+  const ofertaBloqueada = Boolean(formulario.ofertaId && (searchParams.get('oferta_id') || searchParams.get('ofertaId')));
 
   return (
     <div className="pagina-postulacion">
@@ -345,7 +404,7 @@ export default function Postulacion() {
               <span className="bloque-numero">2</span> {t('postulacion.cargoPostulado')}
             </legend>
 
-            {formulario.oferta_id && formulario.cargo && (
+            {formulario.ofertaId && formulario.cargo && (
               <div className="aviso-oferta-postulacion" role="status">
                 <i className="bi bi-briefcase-fill" aria-hidden="true" />
                 <span>
@@ -403,34 +462,55 @@ export default function Postulacion() {
                     className="control-campo"
                     value={formulario.cargo}
                     onChange={modificar}
-                    disabled={ofertaBloqueada || !formulario.familiaCargo}
+                    disabled={ofertaBloqueada || (ofertas.length === 0 && !formulario.familiaCargo)}
                     aria-invalid={Boolean(errores.cargo)}
+                    aria-describedby={errores.cargo ? 'cargo-error' : undefined}
                   >
                     <option value="">
-                      {formulario.familiaCargo
-                        ? t('postulacion.seleccionaCargo')
-                        : t('postulacion.eligeFamilia')}
+                      {cargandoOfertas
+                        ? t('postulacion.cargandoOfertas')
+                        : ofertas.length > 0
+                          ? t('postulacion.seleccionaCargo')
+                          : formulario.familiaCargo
+                            ? t('postulacion.seleccionaCargo')
+                            : t('postulacion.eligeFamilia')}
                     </option>
-                    {cargos.map((cargo) => (
-                      <option key={cargo} value={cargo}>
-                        {cargo}
-                      </option>
-                    ))}
+                    {cargos.map((cargo) => {
+                      const detalle = [cargo.ubicacion, cargo.modalidad].filter(Boolean).join(' · ');
+                      const valor = cargo.titulo;
+                      return (
+                        <option key={cargo.id || `${valor}-${detalle}`} value={valor}>
+                          {detalle ? `${valor} — ${detalle}` : valor}
+                        </option>
+                      );
+                    })}
                   </select>
+                  {!cargandoOfertas && errorOfertas && (
+                    <small className="ayuda-campo" role="status">
+                      {t('postulacion.errorOfertas')}
+                    </small>
+                  )}
+                  {!cargandoOfertas && !errorOfertas && ofertas.length === 0 && (
+                    <small className="ayuda-campo" role="status">
+                      {t('postulacion.sinOfertas')}
+                    </small>
+                  )}
                 </Campo>
 
                 <Campo
                   id="formacion"
-                  etiqueta={t('postulacion.formacion')}
+                  etiqueta={`${t('postulacion.formacion')} *`}
                   error={errores.formacion}
                 >
                   <select
                     id="formacion"
                     name="formacion"
                     className="control-campo"
+                    required
                     value={formulario.formacion}
                     onChange={modificar}
                     aria-invalid={Boolean(errores.formacion)}
+                    aria-describedby={errores.formacion ? 'formacion-error' : undefined}
                   >
                     <option value="">{t('postulacion.selecciona')}</option>
                     {catalogo.formaciones.map((formacion) => (
@@ -563,6 +643,19 @@ export default function Postulacion() {
               </Campo>
             </div>
           </fieldset>
+
+          <div className="campo-consentimiento">
+            <input
+              id="consentimientoTranscripcion"
+              name="consentimientoTranscripcion"
+              type="checkbox"
+              checked={formulario.consentimientoTranscripcion}
+              onChange={modificar}
+            />
+            <label htmlFor="consentimientoTranscripcion">
+              {t('postulacion.consentimientoTranscripcion')}
+            </label>
+          </div>
 
           <div className={`campo-consentimiento ${errores.aceptaPrivacidad ? 'campo-con-error' : ''}`}>
             <input
