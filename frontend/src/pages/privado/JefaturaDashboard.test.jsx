@@ -1,0 +1,139 @@
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import JefaturaDashboard from './JefaturaDashboard.jsx';
+import { ToastProvider } from '../../context/ToastContext.jsx';
+
+const mocks = vi.hoisted(() => ({
+  resumenJefatura: vi.fn(),
+}));
+
+vi.mock('../../services/api.js', () => ({
+  api: { resumenJefatura: mocks.resumenJefatura },
+}));
+
+const RESUMEN = {
+  ok: true,
+  generadoEn: '2026-12-10T12:00:00.000Z',
+  filtros: { evaluadorId: '', estado: '', desde: '', hasta: '' },
+  totales: {
+    postulaciones: 42,
+    solicitudesPendientes: 10,
+    entrevistasAgendadas: 8,
+    procesosEnCurso: 15,
+    evaluacionesFinalizadas: 17,
+    casosAtrasados: 3,
+  },
+  cargaPorEvaluador: [
+    { evaluador: 'evaluador@aquachile.cl', total: 20, pendientes: 5, enProceso: 8, finalizadas: 7 },
+    { evaluador: 'psicologo@aquachile.cl', total: 10, pendientes: 2, enProceso: 3, finalizadas: 5 },
+  ],
+  casosAtrasados: [
+    {
+      id: 'c1',
+      folio: 'AQ-2026-00000001',
+      candidato: 'Ana Pérez',
+      oferta: 'Monitor Producción',
+      evaluador: 'evaluador@aquachile.cl',
+      estado: 'En Proceso',
+      fechaPostulacion: '2026-11-20T09:00:00.000Z',
+      fechaLimite: '2026-11-27T09:00:00.000Z',
+      diasAtraso: 13,
+    },
+  ],
+};
+
+function renderPagina() {
+  return render(
+    <MemoryRouter>
+      <ToastProvider>
+        <JefaturaDashboard />
+      </ToastProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe('JefaturaDashboard', () => {
+  afterEach(cleanup);
+  beforeEach(() => {
+    mocks.resumenJefatura.mockReset();
+  });
+
+  test('renderiza KPIs, carga por evaluador y casos atrasados', async () => {
+    mocks.resumenJefatura.mockResolvedValue(RESUMEN);
+    renderPagina();
+
+    expect(await screen.findByText('Panel de Jefatura')).toBeInTheDocument();
+    expect(screen.getByText('Modo Solo Lectura — Sin permisos de modificación')).toBeInTheDocument();
+    expect(screen.getByText('Postulaciones totales')).toBeInTheDocument();
+    expect(screen.getByText('42')).toBeInTheDocument();
+    expect(screen.getByText('Solicitudes pendientes')).toBeInTheDocument();
+    expect(screen.getByText('Entrevistas agendadas')).toBeInTheDocument();
+    expect(screen.getByText('Evaluaciones en proceso')).toBeInTheDocument();
+    expect(screen.getByText('Evaluaciones finalizadas')).toBeInTheDocument();
+    expect(screen.getAllByText('Alertas / retrasos').length).toBeGreaterThan(0);
+
+    expect(screen.getAllByText('evaluador@aquachile.cl').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('psicologo@aquachile.cl').length).toBeGreaterThan(0);
+    expect(screen.getByText('AQ-2026-00000001')).toBeInTheDocument();
+    expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
+    expect(screen.getByText('Monitor Producción')).toBeInTheDocument();
+    expect(screen.getByText('13')).toBeInTheDocument();
+  });
+
+  test('aplica y limpia filtros llamando resumenJefatura con query params esperados', async () => {
+    const user = userEvent.setup();
+    mocks.resumenJefatura.mockResolvedValue(RESUMEN);
+    renderPagina();
+    await screen.findByText('Panel de Jefatura');
+
+    await user.selectOptions(screen.getByLabelText('Evaluador / Responsable'), 'evaluador@aquachile.cl');
+    await user.selectOptions(screen.getByLabelText('Estado del proceso'), 'En Proceso');
+    await user.type(screen.getByLabelText('Desde'), '2026-11-01');
+    await user.type(screen.getByLabelText('Hasta'), '2026-12-31');
+    await user.click(screen.getByRole('button', { name: /Aplicar filtros/i }));
+
+    await waitFor(() => expect(mocks.resumenJefatura).toHaveBeenLastCalledWith({
+      evaluadorId: 'evaluador@aquachile.cl',
+      estado: 'En Proceso',
+      desde: '2026-11-01',
+      hasta: '2026-12-31',
+    }));
+
+    await user.click(screen.getByRole('button', { name: 'Limpiar' }));
+
+    await waitFor(() => expect(mocks.resumenJefatura).toHaveBeenLastCalledWith({
+      evaluadorId: '',
+      estado: '',
+      desde: '',
+      hasta: '',
+    }));
+  });
+
+  test('no muestra controles de mutación (solo lectura)', async () => {
+    mocks.resumenJefatura.mockResolvedValue(RESUMEN);
+    renderPagina();
+    await screen.findByText('Panel de Jefatura');
+
+    expect(screen.queryByRole('button', { name: /crear/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /editar/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /eliminar/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /guardar/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /cambiar estado/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /nueva/i })).not.toBeInTheDocument();
+  });
+
+  test('muestra estado de error y permite reintentar', async () => {
+    const user = userEvent.setup();
+    mocks.resumenJefatura.mockRejectedValueOnce(new Error('No se pudo cargar'));
+    mocks.resumenJefatura.mockResolvedValueOnce(RESUMEN);
+    renderPagina();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo cargar');
+    await user.click(screen.getByRole('button', { name: /Reintentar/i }));
+
+    expect(await screen.findByText('AQ-2026-00000001')).toBeInTheDocument();
+    expect(mocks.resumenJefatura).toHaveBeenCalledTimes(2);
+  });
+});
