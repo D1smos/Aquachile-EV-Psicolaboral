@@ -9,6 +9,12 @@ import {
   subirDocumentoCandidato,
 } from '../services/analisisIA.js';
 
+const estadoAuth = vi.hoisted(() => ({ usuario: { rol: 'psicologo' } }));
+
+vi.mock('../context/AuthContext.jsx', () => ({
+  useAuth: () => ({ usuario: estadoAuth.usuario }),
+}));
+
 vi.mock('../services/analisisIA.js', () => ({
   obtenerTextoDocumento: vi.fn(),
   reprocesarDocumento: vi.fn(),
@@ -87,6 +93,7 @@ const montar = (extra = {}) =>
 describe('DocumentosCandidato', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    estadoAuth.usuario = { rol: 'psicologo' };
     obtenerTextoDocumento.mockImplementation(metadatosMock);
     reprocesarDocumento.mockResolvedValue({ ok: true });
     subirDocumentoCandidato.mockResolvedValue({ ok: true });
@@ -166,6 +173,56 @@ describe('DocumentosCandidato', () => {
   it('sin documentos muestra un estado vacío y sin permisos no hay formulario', () => {
     montar({ candidato: { id: 'c-2', archivos: [] }, puedeEvaluar: false, onAbrirArchivo: undefined });
     expect(screen.getByText('Sin documentos adjuntos.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Nuevo documento')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Reprocesar/i })).not.toBeInTheDocument();
+  });
+
+  it('valida informe psicolaboral PDF y consentimiento para notas de entrevista', async () => {
+    const user = userEvent.setup();
+    montar({ candidato: { id: 'c-9', nombre: 'Ana Pérez', folio: 'AQ-2026-0001', archivos: [] } });
+    await screen.findByText('Sin documentos adjuntos.');
+    expect(screen.getByText(/Carpeta privada/i)).toHaveTextContent('AQ-2026-0001');
+
+    const noPdf = new File(['hola'], 'informe.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    await user.upload(screen.getByLabelText('Nuevo documento'), noPdf);
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'informe_psicolaboral');
+    await user.click(screen.getByRole('button', { name: /Cargar documento/i }));
+    expect(await screen.findByText('El informe psicolaboral debe ser un archivo PDF.')).toBeInTheDocument();
+    expect(subirDocumentoCandidato).not.toHaveBeenCalled();
+
+    const pdf = new File(['%PDF-1.4'], 'notas.pdf', { type: 'application/pdf' });
+    await user.upload(screen.getByLabelText('Nuevo documento'), pdf);
+    await user.selectOptions(screen.getByLabelText('Tipo'), 'notas_entrevista');
+    await user.click(screen.getByRole('button', { name: /Cargar documento/i }));
+    expect(await screen.findByText('Debes confirmar la autorización de transcripción para cargar notas de entrevista.')).toBeInTheDocument();
+    expect(subirDocumentoCandidato).not.toHaveBeenCalled();
+
+    await user.click(screen.getByLabelText(/autorización para registrar\/transcribir notas de entrevista/i));
+    await user.click(screen.getByRole('button', { name: /Cargar documento/i }));
+    await waitFor(() => expect(subirDocumentoCandidato).toHaveBeenCalled());
+    const [, datos] = subirDocumentoCandidato.mock.calls.at(-1);
+    expect(datos.get('tipo')).toBe('notas_entrevista');
+    expect(datos.get('autorizacionTranscripcion')).toBe('true');
+  });
+
+  it('muestra badges de tipo/consentimiento y oculta carga para jefatura', async () => {
+    estadoAuth.usuario = { rol: 'jefatura' };
+    montar({
+      candidato: {
+        id: 'c-3',
+        nombre: 'Ana Pérez',
+        carpetaPrivada: { codigo: 'CP-001', nombre: 'Carpeta Ana' },
+        archivos: [
+          { id: 'n1', tipoDocumento: 'notas_entrevista', nombreOriginal: 'notas.pdf', tamano: 10, creadoEn: '2026-01-10T10:00:00.000Z', consentimientoTranscripcion: true, estadoExtraccion: 'ok' },
+        ],
+      },
+      puedeEvaluar: true,
+    });
+    expect(await screen.findByText('notas.pdf')).toBeInTheDocument();
+    expect(screen.getByText('CP-001')).toBeInTheDocument();
+    expect(screen.getByText('Carpeta Ana')).toBeInTheDocument();
+    expect(screen.getAllByText('Notas / transcripción de entrevista').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Consentimiento transcripción: otorgado/i)).toBeInTheDocument();
     expect(screen.queryByLabelText('Nuevo documento')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Reprocesar/i })).not.toBeInTheDocument();
   });

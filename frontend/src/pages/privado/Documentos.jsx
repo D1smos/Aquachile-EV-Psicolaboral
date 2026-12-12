@@ -30,6 +30,18 @@ const formatearTamano = (bytes) => {
   return `${(valor / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+const etiquetaTipo = (t, valor) => {
+  const claves = {
+    cv: 'documentos.curriculum',
+    antecedentes: 'documentos.antecedentes',
+    informe: 'documentos.informe',
+    prueba: 'documentos.prueba',
+    informe_psicolaboral: 'documentos.informePsicolaboral',
+    notas_entrevista: 'documentos.notasEntrevista',
+  };
+  return claves[valor] ? t(claves[valor]) : (valor || '—');
+};
+
 export default function Documentos() {
   const { usuario } = useAuth();
   const { t, idioma } = useIdioma();
@@ -254,10 +266,21 @@ export default function Documentos() {
                     </td>
                   </tr>
                 ) : (
-                  datos.archivos.map((archivo) => (
+                  datos.archivos.map((archivo) => {
+                    const tipoDocumento = archivo.tipoDocumento || archivo.tipo;
+                    const consentimiento = archivo.consentimientoTranscripcion ?? archivo.autorizacionTranscripcion;
+                    const estadoExtraccion = archivo.estadoExtraccion;
+                    return (
                     <tr key={archivo.id}>
                       <td>
                         <strong>{archivo.nombreOriginal}</strong>
+                        {tipoDocumento === 'notas_entrevista' && (
+                          <div className="mt-1">
+                            <span className={`badge rounded-pill ${consentimiento ? 'text-bg-success' : 'text-bg-warning'}`}>
+                              {consentimiento ? t('documentos.consentimientoOtorgado') : t('documentos.consentimientoPendiente')}
+                            </span>
+                          </div>
+                        )}
                       </td>
                       <td>
                         <Link to={`/candidatos/${archivo.candidatoId}/ficha`}>
@@ -266,7 +289,8 @@ export default function Documentos() {
                         <small className="bloque">{archivo.folio}</small>
                       </td>
                       <td className="oculto-movil">
-                        {archivo.tipo === 'cv' ? t('documentos.curriculum') : archivo.tipo === 'antecedentes' ? t('documentos.antecedentes') : archivo.tipo}
+                        <span className="badge text-bg-light border">{etiquetaTipo(t, tipoDocumento)}</span>
+                        {estadoExtraccion && <small className="bloque text-muted">{estadoExtraccion}</small>}
                       </td>
                       <td className="oculto-movil">{formatearTamano(archivo.tamano)}</td>
                       <td className="oculto-movil">{formatearFecha(archivo.creadoEn, idioma)}</td>
@@ -301,7 +325,8 @@ export default function Documentos() {
                         </div>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>
