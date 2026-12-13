@@ -1,80 +1,85 @@
-# Manual de usuario EA3 — DSY1104
+# Manual de usuario EA3 / Cierre EFT — DSY1104
 
 ## Equipo de Reclutamiento y Selección de AquaChile
 
-Este manual describe una demostración de la plataforma con datos ficticios. Antes de la sesión, el administrador debe iniciar backend y frontend, configurar las cuentas semilla locales y confirmar que las ofertas de demostración están publicadas. Use solo CV ficticios creados para la prueba; no cargue antecedentes reales en la demostración.
+Manual para demostración con datos ficticios. No usar credenciales reales ni documentos personales reales. Los nombres de variables de entorno se indican solo como referencia (`EVALUADOR_EMAIL`, `ANALISTA_EMAIL`, `JEFATURA_EMAIL`, etc.); nunca documentar valores secretos.
 
-### Credenciales ficticias de demostración
+## Perfiles y acceso
 
-Las cuentas corresponden a los correos semilla del proyecto. Las contraseñas no vienen definidas ni se comparten en el repositorio: el responsable de la demo debe configurar `EVALUADOR_PASSWORD` y `ANALISTA_PASSWORD` en `backend/.env` antes del primer inicio. Para una sesión controlada, puede asignar contraseñas ficticias, por ejemplo:
-
-| Rol | Usuario | Contraseña de ejemplo para entorno local |
+| Perfil | Acceso | Permisos |
 |---|---|---|
-| Evaluador / psicólogo | `evaluador@aquachile.cl` | `Demo-Evaluador-2026!` |
-| Analista de reclutamiento | `analista@aquachile.cl` | `Demo-Analista-2026!` |
+| Postulante | Portal público | Postular y consultar estado por folio+RUT |
+| Evaluador (`psicologo`) | Login interno / Entra ID simulado | Evaluar, agenda/Meet, documentos, observaciones, IA (con revisión humana) |
+| Analista | Login interno / Entra ID simulado | Ofertas, candidatos, kanban, jefatura, exportación; sin evaluación psicológica |
+| Jefatura | Login interno / Entra ID simulado | **Solo lectura**: jefatura, kanban, fichas; sin mutaciones |
 
-Estos valores son propuestas de demostración, no credenciales activas del repositorio. No usarlos en producción. Si las cuentas ya fueron creadas, cambiar contraseñas requiere el procedimiento administrativo definido para el entorno.
+## 1. Postulación pública (actualizada)
 
-## 1. Portal público de ofertas
+1. Ir a **Ofertas** y abrir una oferta publicada (carga dinámica desde backend).
+2. Presionar **Postular**: el formulario precarga oferta/cargo/familia.
+3. Completar datos obligatorios (incluye **formación**). Adjuntar CV (PDF/DOC/DOCX) y antecedentes opcionales según formato permitido.
+4. Marcar consentimiento informado y, si corresponde, consentimiento/autorización para transcripción de notas/entrevista.
+5. Enviar. Guardar el **folio** mostrado; la consulta pública usa folio + RUT.
 
-1. Abra la aplicación y entre a **Ofertas** desde la navegación pública.
-2. Escriba cargo o palabras clave en el buscador. Use los filtros de categoría y modalidad; la lista se actualiza con los criterios seleccionados.
-3. Abra una oferta para revisar cargo, categoría, ubicación, modalidad, fecha, cupos, descripción, funciones, requisitos, beneficios y sueldo.
-4. Seleccione **Postular** para iniciar el formulario con el cargo de la oferta precargado.
+## 2. Login interno y Entra ID simulado
 
-![Listado público de ofertas con búsqueda y filtros aplicados](./capturas/01_listado_ofertas_publico.png)
+1. Abrir **Acceso evaluadores**.
+2. Opción A: correo + contraseña (cuenta interna). Opción B: **Continuar con Microsoft Entra ID (simulado)** con correo corporativo `@aquachile.cl` habilitado.
+3. Si el dominio no es corporativo o la cuenta no está habilitada, el sistema muestra error.
+4. Cerrar sesión desde el menú lateral al finalizar.
 
-![Detalle completo de oferta y botón Postular](./capturas/02_detalle_oferta_publico.png)
+## 3. Tutorial guiado
 
-## 2. Formulario y CV ficticio
+- Al primer ingreso se muestra tutorial por rol (analista/evaluador/jefatura).
+- Se puede **Omitir/Finalizar**; queda recordado en el navegador.
+- Puede relanzarse desde el botón **Tutorial guiado** en el menú lateral.
 
-1. Complete nombre, RUT, correo, teléfono, familia y cargo, experiencia, formación y disponibilidad.
-2. Acepte la política de privacidad y adjunte un archivo de prueba PDF, DOC o DOCX dentro del límite configurado. Use un archivo ficticio.
-3. Envíe el formulario. Revise los errores en pantalla si falta información o un dato no cumple el formato.
-4. Al registrar la postulación, anote el folio de demostración. La consulta pública de seguimiento solicita folio y RUT.
+## 4. Panel de Jefatura (solo lectura)
 
-![Formulario completo con cargo precargado y CV ficticio seleccionado](./capturas/03_formulario_postulacion_cv.png)
+1. Ingresar con rol `jefatura` (o analista).
+2. Revisar KPIs, carga por evaluador y casos atrasados (SLA).
+3. Filtrar por evaluador, estado y fechas; limpiar filtros.
+4. Jefatura no ve acciones de edición/cambio de estado/carga documental.
 
-![Confirmación de postulación y folio ficticio](./capturas/04_confirmacion_postulacion_folio.png)
+## 5. Tablero Kanban
 
-## 3. Acceso interno y cierre de sesión
+1. Abrir **Tablero Kanban**.
+2. Ver columnas: **Pendiente**, **En proceso**, **Finalizada**.
+3. Filtrar por estado/evaluador/búsqueda.
+4. Analista/evaluador puede mover tarjetas (drag & drop o selector accesible) y registrar motivo opcional; queda trazabilidad.
+5. Jefatura ve el tablero en solo lectura.
 
-1. Abra **Acceso evaluadores** e ingrese el correo/contraseña de prueba del rol configurado.
-2. La API valida las credenciales y entrega un JWT; la interfaz conserva la sesión y carga el perfil.
-3. Para comprobar autorización, ingrese al panel y luego use **Cerrar sesión** desde la navegación interna. La aplicación elimina la sesión local y vuelve a solicitar autenticación para rutas protegidas.
-4. El rol analista puede revisar y exportar información, pero no editar ni evaluar. El evaluador/psicólogo sí puede realizar esas acciones.
+## 6. Carpeta privada ampliada
 
-![Formulario de login con datos ficticios y contraseña oculta](./capturas/05_login_evaluadores.png)
+1. Abrir ficha/documentos del candidato.
+2. Seleccionar tipo: CV, Antecedentes, Informe, Prueba, **Informe psicolaboral (PDF)**, **Notas de entrevista**.
+3. Para **Notas de entrevista**, marcar autorización de transcripción (obligatoria para subir).
+4. Para **Informe psicolaboral**, subir PDF.
+5. Revisar badges: tipo, consentimiento/autorización, estado extracción (según documento). Jefatura solo visualiza.
 
-![Panel autenticado y opción Cerrar sesión](./capturas/06_panel_autenticado_logout.png)
+## 7. Cierre de ofertas (analista)
 
-## 4. Gestión de ofertas
+1. En **Gestión de Ofertas**, editar/crear oferta con categoría, familia, modalidad y datos requeridos.
+2. Para cerrar, seleccionar estado **Cerrada** y completar **motivo de cierre** (ej. cupos cubiertos / decisión administrativa) y fecha de cierre.
+3. Confirmar cierre. La oferta cerrada no debe aparecer como activa para postulación pública.
 
-1. Ingrese como evaluador y abra la sección **Gestión de Ofertas**.
-2. Seleccione **Nueva oferta**, complete cargo, categoría, ubicación, modalidad, fecha, cupos y descripción. Funciones y requisitos son requeridos; beneficios y sueldo pueden informarse según disponibilidad.
-3. Guarde para crear la oferta en borrador. Use **Editar** para modificar sus datos.
-4. Seleccione **Publicar** para mostrarla en el portal público; use **Despublicar** para volver a borrador. La opción de estado también permite cerrar una oferta desde la API.
+## 8. Panel IA responsable
 
-![Sección de gestión con ofertas publicadas y en borrador](./capturas/07_gestion_ofertas.png)
+1. En ficha de candidato (evaluador), usar panel **Análisis documental / IA**.
+2. Revisar transparencia: modelo/fallback, criterios, sesgos y límites.
+3. Leer aviso: **revisión humana obligatoria; prohibido descarte automático**.
+4. Confirmar revisión humana antes de acciones derivadas. Registrar observación profesional.
+5. Jefatura: acceso solo lectura.
 
-![Formulario de oferta nueva o edición](./capturas/08_formulario_oferta.png)
+## 9. Agenda y Google Meet
 
-## 5. Dashboard, evaluación y asistencia IA
+1. Evaluador puede crear/editar/reprogramar entrevistas.
+2. La ficha de entrevista muestra estado, fecha/hora, estado de sincronización y enlace **Google Meet** cuando existe.
+3. Si Google no está autorizado, la entrevista puede quedar/local registrarse con estado de sincronización pendiente/error según configuración.
 
-1. En el Dashboard, busque o filtre candidatos y abra la ficha de evaluación. El listado muestra el estado del proceso y permite consultar historial.
-2. Use **Ver CV** para descargar el documento de forma autenticada. Si no hay CV o el archivo ya no está disponible, se informa el error.
-3. Complete las respuestas del cuestionario psicolaboral y registre observaciones. El sistema valida que todas las preguntas estén contestadas antes de guardar.
-4. Los estados válidos son **Pendiente**, **En Proceso**, **Aprobado** y **Rechazado**. **Aprobado** o **Rechazado** representan cierre del proceso; “Finalizada” no es un estado literal implementado.
-5. **Generar asistencia** analiza coincidencias textuales de cargo/familia y CV si se puede leer. Revise los criterios y las limitaciones y trate el borrador como insumo. La revisión profesional es obligatoria; el sistema no descarta candidatos automáticamente.
+## 10. Consideraciones operativas (demo/EFT)
 
-![Dashboard con búsqueda, filtros y estados de candidatos ficticios](./capturas/09_dashboard_candidatos.png)
-
-![Ficha de evaluación con botón de descarga privada del CV](./capturas/10_ficha_evaluacion_cv.png)
-
-![Cuestionario, resultado y control de estado del proceso](./capturas/11_cuestionario_estado.png)
-
-![Apoyo IA con criterios, limitaciones y aviso de revisión humana obligatoria](./capturas/12_apoyo_ia_revision_humana.png)
-
-## Cierre de la demostración
-
-Finalice la sesión con **Cerrar sesión**. Mantenga los datos de la demo ficticios y elimine la base y los archivos locales de prueba cuando ya no sean necesarios, de acuerdo con el procedimiento del equipo responsable.
+- Google Calendar/Meet puede requerir reautorización OAuth si el refresh token expiró.
+- Resend puede operar en sandbox si no hay dominio verificado.
+- Storage puede operar local si Supabase Storage no está configurado.
+- No subir datos personales reales en demostraciones.
