@@ -93,6 +93,9 @@ export const traducciones = {
       siguiente: 'Siguiente',
       omitir: 'Omitir',
       finalizar: 'Finalizar',
+      accionSugerida: 'Acción sugerida',
+      fallback: 'No se pudo resaltar este elemento en pantalla; continúa con la guía centrada.',
+      accion: { panel: 'Revisa este panel principal.', ofertas: 'Gestiona ofertas y cierres.', kanban: 'Revisa o mueve tarjetas según tu rol.', jefatura: 'Consulta KPIs y carga.', agenda: 'Revisa agenda/entrevistas.', documentos: 'Gestiona la carpeta privada.' },
       analista: {
         1: { titulo: 'Bienvenida y acceso corporativo', texto: 'Accedes con tu cuenta interna y rol analista. Desde aquí gestionas el proceso de selección de forma centralizada.' },
         2: { titulo: 'Gestión de ofertas', texto: 'Crea y edita ofertas con categoría, familia y modalidad. Al cerrarlas debes indicar motivo y fecha de cierre.' },
@@ -1036,6 +1039,9 @@ export const traducciones = {
       siguiente: 'Next',
       omitir: 'Skip',
       finalizar: 'Finish',
+      accionSugerida: 'Suggested action',
+      fallback: 'This element could not be highlighted on screen; continue with the centered guide.',
+      accion: { panel: 'Review this main panel.', ofertas: 'Manage offers and closures.', kanban: 'Review or move cards according to your role.', jefatura: 'Review KPIs and workload.', agenda: 'Review schedule/interviews.', documentos: 'Manage the private folder.' },
       analista: {
         1: { titulo: 'Welcome and corporate access', texto: 'Sign in with your internal analyst account. From here you manage the selection process centrally.' },
         2: { titulo: 'Job management', texto: 'Create and edit jobs with category, family, and mode. Closing a job requires a reason and closure date.' },

@@ -144,12 +144,12 @@ export default function Sidebar({ abierto = false, onCerrar, onAbrirTutorial }) 
 
       <p className="menu-etiqueta">{t('nav.panelInterno')}</p>
 
-      <div className="menu-idioma">
+      <div className="menu-idioma" data-tour="selector-idioma">
         <SelectorIdioma />
       </div>
 
       {!esJefatura && (
-        <nav className="menu-nav" aria-label={t('nav.seccionesPanel')}>
+        <nav className="menu-nav" aria-label={t('nav.seccionesPanel')} data-tour="nav-dashboard">
           {SECCIONES.map((seccion) => (
             <button
               key={seccion.id}
@@ -169,6 +169,7 @@ export default function Sidebar({ abierto = false, onCerrar, onAbrirTutorial }) 
         <button
           type="button"
           className="menu-enlace menu-enlace-suave"
+          data-tour="btn-tutorial"
           onClick={() => {
             onCerrar?.();
             onAbrirTutorial?.();
@@ -180,6 +181,7 @@ export default function Sidebar({ abierto = false, onCerrar, onAbrirTutorial }) 
         {puedeVerJefatura && (
           <NavLink
             to="/jefatura"
+            data-tour="nav-jefatura"
             className={({ isActive }) => `menu-enlace menu-enlace-suave${isActive ? ' activo' : ''}`}
             onClick={onCerrar}
           >
@@ -189,6 +191,7 @@ export default function Sidebar({ abierto = false, onCerrar, onAbrirTutorial }) 
         )}
         <NavLink
           to="/kanban"
+          data-tour="nav-kanban"
           className={({ isActive }) => `menu-enlace menu-enlace-suave${isActive ? ' activo' : ''}`}
           onClick={onCerrar}
         >
@@ -198,6 +201,7 @@ export default function Sidebar({ abierto = false, onCerrar, onAbrirTutorial }) 
         {esAnalista && (
           <button
             type="button"
+            data-tour="nav-ofertas"
             className={`menu-enlace menu-enlace-suave${hash === '#ofertas-admin' ? ' activo' : ''}`}
             aria-current={hash === '#ofertas-admin' ? 'true' : undefined}
             onClick={() => irASeccion('ofertas-admin')}
@@ -210,6 +214,7 @@ export default function Sidebar({ abierto = false, onCerrar, onAbrirTutorial }) 
           <>
             <NavLink
               to="/agenda"
+              data-tour="nav-agenda"
               className={({ isActive }) => `menu-enlace menu-enlace-suave${isActive ? ' activo' : ''}`}
               onClick={onCerrar}
             >
@@ -218,6 +223,7 @@ export default function Sidebar({ abierto = false, onCerrar, onAbrirTutorial }) 
             </NavLink>
             <NavLink
               to="/documentos"
+              data-tour="nav-documentos"
               className={({ isActive }) => `menu-enlace menu-enlace-suave${isActive ? ' activo' : ''}`}
               onClick={onCerrar}
             >
