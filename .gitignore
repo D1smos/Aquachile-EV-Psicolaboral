@@ -3,10 +3,15 @@ node_modules/
 
 # Entorno y secretos
 .env
-.env.local
-.env.*.local
-aquachile-*.json
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+credentials*.json
 *-credentials.json
+token*.json
+aquachile-*.json
 
 # Cargas de archivos (CVs y antecedentes)
 backend/uploads/*

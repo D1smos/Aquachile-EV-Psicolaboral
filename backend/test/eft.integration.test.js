@@ -136,7 +136,7 @@ test('Entra ID simulado valida dominio y autentica cuentas internas', async () =
   assert.equal(invalido.respuesta.status, 400);
 
   const externo = await peticion('POST', '/auth/entra-id', {
-    cuerpo: { email: 'persona@gmail.com' },
+    cuerpo: { email: 'persona@externo.example.com' },
   });
   assert.equal(externo.respuesta.status, 403);
 

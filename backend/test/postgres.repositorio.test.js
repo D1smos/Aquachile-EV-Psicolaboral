@@ -72,7 +72,7 @@ Pool.prototype.query = async function(query, values) {
   return { rows: [], rowCount: 0 };
 };
 
-process.env.DATABASE_URL = 'postgres://test:test@localhost:5432/test';
+process.env.DATABASE_URL = 'postgres://usuario:clave@localhost:5432/aquachile_test';
 
 // === TESTS PARA dbUsuarios (4 funciones que existen) ===
 

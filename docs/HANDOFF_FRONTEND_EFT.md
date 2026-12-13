@@ -93,7 +93,7 @@ Inicio de sesión tradicional con correo y contraseña.
 ```json
 {
   "ok": true,
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "token": "<JWT_TOKEN>",
   "usuario": {
     "id": "uuid",
     "nombre": "Evaluador Psicolaboral",
@@ -120,7 +120,7 @@ Inicio de sesión simulado con Entra ID. No requiere contraseña; valida el domi
 ```json
 {
   "ok": true,
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "token": "<JWT_TOKEN>",
   "authProvider": "entra_id_simulado",
   "usuario": {
     "id": "uuid",

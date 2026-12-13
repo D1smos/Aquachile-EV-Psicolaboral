@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Pool } from 'pg';
 
 // Set DATABASE_URL for the tests
-process.env.DATABASE_URL = 'postgres://user:password@host:port/database';
+process.env.DATABASE_URL = 'postgres://usuario:clave@localhost:5432/aquachile_test';
 
 after(() => {
   delete process.env.DATABASE_URL;
