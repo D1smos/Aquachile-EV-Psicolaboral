@@ -155,6 +155,41 @@ describe('Kanban', () => {
     await waitFor(() => expect(within(screen.getByTestId('columna-En proceso')).getByText('Ana Pérez')).toBeInTheDocument());
   });
 
+  test('movimiento optimista por boton rapido de 1 clic y confirmacion al resolver PATCH', async () => {
+    const user = userEvent.setup();
+    let resolver;
+    const pendiente = new Promise((resolve) => { resolver = resolve; });
+    mocks.obtenerKanban.mockResolvedValue(RESPUESTA);
+    mocks.moverTarjetaKanban.mockReturnValue(pendiente);
+    renderKanban();
+    await screen.findByText('Ana Pérez');
+
+    const tarjeta = screen.getByTestId('tarjeta-cand-1');
+    await user.click(within(tarjeta).getByRole('button', { name: 'Avanzar a En proceso' }));
+
+    expect(within(screen.getByTestId('columna-En proceso')).getByText('Ana Pérez')).toBeInTheDocument();
+    expect(mocks.moverTarjetaKanban).toHaveBeenCalledWith('cand-1', { estado: 'En proceso', evaluadorId: 'evaluador@aquachile.cl' });
+
+    resolver({ ok: true, mensaje: 'Evaluación movida a "En proceso"', tarjeta: { id: 'cand-1', estado: 'En proceso' } });
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Evaluación movida a "En proceso"'));
+    expect(within(screen.getByTestId('columna-En proceso')).getByText('Ana Pérez')).toBeInTheDocument();
+  });
+
+  test('rollback automatico si falla PATCH y muestra error', async () => {
+    const user = userEvent.setup();
+    mocks.obtenerKanban.mockResolvedValue(RESPUESTA);
+    mocks.moverTarjetaKanban.mockRejectedValue({ message: 'No se pudo mover la tarjeta.' });
+    renderKanban();
+    await screen.findByText('Ana Pérez');
+
+    const tarjeta = screen.getByTestId('tarjeta-cand-1');
+    await user.click(within(tarjeta).getByRole('button', { name: 'Avanzar a En proceso' }));
+
+    await waitFor(() => expect(mocks.moverTarjetaKanban).toHaveBeenCalled());
+    await waitFor(() => expect(within(screen.getByTestId('columna-Pendiente')).getByText('Ana Pérez')).toBeInTheDocument());
+    expect(screen.getByRole('status')).toHaveTextContent('No se pudo mover la tarjeta.');
+  });
+
   test('mueve tarjeta por drag and drop y llama PATCH', async () => {
     mocks.obtenerKanban.mockResolvedValue(RESPUESTA);
     mocks.moverTarjetaKanban.mockResolvedValue({ ok: true, tarjeta: { id: 'cand-1', estado: 'Finalizada' } });
@@ -214,6 +249,8 @@ describe('Kanban', () => {
     expect(screen.getByText('Modo Solo Lectura — Sin permisos de modificación')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mover' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Mover a')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Avanzar a/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Volver a/i })).not.toBeInTheDocument();
     expect(screen.getByTestId('tarjeta-cand-1')).toHaveAttribute('draggable', 'false');
   });
 });

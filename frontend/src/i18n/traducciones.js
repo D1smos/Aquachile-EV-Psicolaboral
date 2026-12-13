@@ -394,6 +394,10 @@ export const traducciones = {
       movida: 'Tarjeta movida correctamente.',
       errorMover: 'No se pudo mover la tarjeta.',
       tablero: 'Tablero Kanban',
+      soltarParaMover: 'Soltar para mover a',
+      avanzarA: 'Avanzar a',
+      retrocederA: 'Volver a',
+      sincronizando: 'Sincronizando…',
     },
     jefatura: {
       eyebrow: 'Gestión ejecutiva',
@@ -1343,6 +1347,10 @@ export const traducciones = {
       movida: 'Card moved successfully.',
       errorMover: 'Could not move the card.',
       tablero: 'Kanban board',
+      soltarParaMover: 'Drop to move to',
+      avanzarA: 'Move to',
+      retrocederA: 'Move back to',
+      sincronizando: 'Syncing…',
     },
     jefatura: {
       eyebrow: 'Executive management',
