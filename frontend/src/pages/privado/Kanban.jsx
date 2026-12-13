@@ -50,7 +50,6 @@ export default function Kanban() {
   const [datos, setDatos] = useState({ tarjetas: [], columnas: { Pendiente: [], 'En proceso': [], Finalizada: [] } });
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
-  const [moviendoId, setMoviendoId] = useState(null);
   const [aviso, setAviso] = useState(null);
   const [filtros, setFiltros] = useState({ q: '', evaluadorId: '' });
   const [filtrosAplicados, setFiltrosAplicados] = useState({ q: '', evaluadorId: '' });
@@ -60,6 +59,7 @@ export default function Kanban() {
   const [columnaSobre, setColumnaSobre] = useState(null);
   const [recienMovidaId, setRecienMovidaId] = useState(null);
   const aterrizajeRef = useRef(null);
+  const enVueloRef = useRef(new Set());
 
   const cargar = useCallback(async (actuales) => {
     setCargando(true);
@@ -108,7 +108,7 @@ export default function Kanban() {
 
   const mover = useCallback(async (tarjeta, estadoDestino) => {
     if (soloLectura || !tarjeta?.id || !estadoDestino || estadoDestino === tarjeta.estado) return;
-    if (moviendoId === tarjeta.id) return;
+    if (enVueloRef.current.has(tarjeta.id)) return;
 
     const estadoAnterior = tarjeta.estado;
     const snapshot = datos.tarjetas;
@@ -118,9 +118,10 @@ export default function Kanban() {
     const motivo = String(motivos[tarjeta.id] ?? '').trim();
     if (motivo) payload.motivo = motivo;
 
+    enVueloRef.current.add(tarjeta.id);
     setAviso(null);
-    setMoviendoId(tarjeta.id);
     setDestinos((previo) => ({ ...previo, [tarjeta.id]: '' }));
+    // Movimiento optimista instantáneo: sin recarga GET ni estado de carga global.
     setDatos((previo) => normalizarRespuesta({
       tarjetas: previo.tarjetas.map((item) => (item.id === tarjeta.id ? { ...item, ...payload, estado: estadoDestino } : item)),
     }));
@@ -128,21 +129,25 @@ export default function Kanban() {
 
     try {
       const respuesta = await api.moverTarjetaKanban(tarjeta.id, payload);
-      const tarjetaActualizada = respuesta?.tarjeta ? { ...tarjeta, ...payload, ...respuesta.tarjeta } : { ...tarjeta, ...payload, estado: estadoDestino };
+      const tarjetaActualizada = respuesta?.tarjeta ? { ...tarjeta, ...payload, ...respuesta.tarjeta, estado: respuesta.tarjeta.estado || estadoDestino } : { ...tarjeta, ...payload, estado: estadoDestino };
+      // Reconciliación silenciosa: solo la tarjeta movida, sin GET ni spinner.
       setDatos((previo) => normalizarRespuesta({
         tarjetas: previo.tarjetas.map((item) => (item.id === tarjeta.id ? { ...item, ...tarjetaActualizada } : item)),
       }));
       setMotivos((previo) => ({ ...previo, [tarjeta.id]: '' }));
       setAviso({ tipo: 'success', texto: respuesta?.mensaje || t('kanban.movida') });
     } catch (capturado) {
-      setDatos(normalizarRespuesta({
-        tarjetas: snapshot.map((item) => (item.id === tarjeta.id ? { ...item, estado: estadoAnterior } : item)),
+      // Rollback solo de esta tarjeta; no toca movimientos exitosos de otras.
+      setDatos((previo) => normalizarRespuesta({
+        tarjetas: (Array.isArray(previo?.tarjetas) ? previo.tarjetas : snapshot).map((item) => (
+          item.id === tarjeta.id ? { ...(snapshot.find((s) => s.id === tarjeta.id) || item), estado: estadoAnterior } : item
+        )),
       }));
       setAviso({ tipo: 'danger', texto: capturado?.message || t('kanban.errorMover') });
     } finally {
-      setMoviendoId((actual) => (actual === tarjeta.id ? null : actual));
+      enVueloRef.current.delete(tarjeta.id);
     }
-  }, [datos.tarjetas, marcarAterrizaje, motivos, moviendoId, soloLectura, t]);
+  }, [datos.tarjetas, marcarAterrizaje, motivos, soloLectura, t]);
 
   const onDragStart = useCallback((evento, tarjeta) => {
     if (soloLectura) return;
@@ -302,18 +307,16 @@ export default function Kanban() {
                           const indiceCol = COLUMNAS.indexOf(tarjeta.estado);
                           const anterior = indiceCol > 0 ? COLUMNAS[indiceCol - 1] : null;
                           const siguiente = indiceCol >= 0 && indiceCol < COLUMNAS.length - 1 ? COLUMNAS[indiceCol + 1] : null;
-                          const sincronizando = moviendoId === tarjeta.id;
                           const arrastrando = arrastrandoId === tarjeta.id;
                           const recienMovida = recienMovidaId === tarjeta.id;
                           return (
                             <article
-                              key={tarjeta.id || `${columna}-${indice}`}
-                              className={`kanban-tarjeta${!soloLectura ? ' kanban-tarjeta-draggable' : ''}${arrastrando ? ' is-dragging' : ''}${sincronizando ? ' is-syncing' : ''}${recienMovida ? ' is-just-moved' : ''}`}
-                              draggable={!soloLectura && !sincronizando}
+                              key={String(tarjeta.id)}
+                              className={`kanban-tarjeta${!soloLectura ? ' kanban-tarjeta-draggable' : ''}${arrastrando ? ' is-dragging' : ''}${recienMovida ? ' is-just-moved' : ''}`}
+                              draggable={!soloLectura}
                               onDragStart={(e) => onDragStart(e, tarjeta)}
                               onDragEnd={onDragEnd}
                               data-testid={`tarjeta-${tarjeta.id}`}
-                              aria-busy={sincronizando || undefined}
                             >
                               <div className="kanban-tarjeta-top">
                                 <div className="kanban-tarjeta-identidad">
@@ -324,7 +327,6 @@ export default function Kanban() {
                                   </div>
                                 </div>
                                 <div className="kanban-tarjeta-top-meta">
-                                  {sincronizando && <span className="kanban-sync-pill"><span className="spinner-border spinner-border-sm" aria-hidden="true" />{t('kanban.sincronizando')}</span>}
                                   <span className={`kanban-estado-pill kanban-estado-pill-${ui.tono}`}>{tarjeta.estadoProceso || tarjeta.estado}</span>
                                 </div>
                               </div>
@@ -349,7 +351,6 @@ export default function Kanban() {
                                         <button
                                           type="button"
                                           className="boton boton-secundario boton-sm kanban-accion-rapida"
-                                          disabled={sincronizando}
                                           aria-label={`${t('kanban.retrocederA')} ${t(`kanban.${COLUMNA_UI[anterior].clave}`)}`}
                                           onClick={() => mover(tarjeta, anterior)}
                                         >
@@ -360,7 +361,6 @@ export default function Kanban() {
                                         <button
                                           type="button"
                                           className="boton boton-primario boton-sm kanban-accion-rapida"
-                                          disabled={sincronizando}
                                           aria-label={`${t('kanban.avanzarA')} ${t(`kanban.${COLUMNA_UI[siguiente].clave}`)}`}
                                           onClick={() => mover(tarjeta, siguiente)}
                                         >
@@ -386,10 +386,10 @@ export default function Kanban() {
                                     <button
                                       type="button"
                                       className="boton boton-primario boton-sm"
-                                      disabled={!destinos[tarjeta.id] || sincronizando}
+                                      disabled={!destinos[tarjeta.id]}
                                       onClick={() => mover(tarjeta, destinos[tarjeta.id])}
                                     >
-                                      {sincronizando ? t('kanban.moviendo') : t('kanban.mover')}
+                                      {t('kanban.mover')}
                                     </button>
                                   </div>
                                   <label className="etiqueta-campo kanban-label-sm" htmlFor={`motivo-${tarjeta.id}`}>{t('kanban.motivo')}</label>

@@ -4042,9 +4042,6 @@ textarea:focus-visible {
   box-shadow: var(--sombra-sutil);
   border-color: var(--gris-300);
 }
-.kanban-tarjeta.is-syncing {
-  opacity: .78;
-}
 .kanban-tarjeta.is-just-moved {
   animation: kanban-aterriza .26s ease-out, kanban-destello .7s ease-out;
 }
