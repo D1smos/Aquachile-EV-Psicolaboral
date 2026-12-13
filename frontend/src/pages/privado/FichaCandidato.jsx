@@ -34,6 +34,7 @@ export default function FichaCandidato() {
   const { t, idioma, traducirEstado, traducirIdoneidad, traducirRol } = useIdioma();
   const { mostrarToast } = useToast();
   const puedeEvaluar = usuario?.rol === 'psicologo';
+  const esJefatura = usuario?.rol === 'jefatura';
   const [ficha, setFicha] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -158,7 +159,7 @@ export default function FichaCandidato() {
         <button type="button" className="boton boton-secundario boton-sm" onClick={enviarPorCorreo}>
           <i className="bi bi-envelope" aria-hidden="true" /> {t('ficha.enviarCorreo')}
         </button>
-        {puedeEvaluar && (
+        {puedeEvaluar && !esJefatura && (
           <Link
             to={`/agenda?candidato=${candidato.id}`}
             className="boton boton-secundario boton-sm"
@@ -166,6 +167,7 @@ export default function FichaCandidato() {
             <i className="bi bi-calendar-plus" aria-hidden="true" /> {t('ficha.agendar')}
           </Link>
         )}
+        {esJefatura && <span className="chip-rol">{t('nav.soloLectura')}</span>}
       </div>
 
       <article className="ficha-hoja">

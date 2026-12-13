@@ -1,0 +1,193 @@
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import Kanban from './Kanban.jsx';
+import { ToastProvider } from '../../context/ToastContext.jsx';
+
+const mocks = vi.hoisted(() => ({
+  obtenerKanban: vi.fn(),
+  moverTarjetaKanban: vi.fn(),
+}));
+
+vi.mock('../../services/api.js', () => ({
+  api: {
+    obtenerKanban: mocks.obtenerKanban,
+    moverTarjetaKanban: mocks.moverTarjetaKanban,
+  },
+}));
+
+const authMock = vi.hoisted(() => ({ usuario: { nombre: 'Ana', rol: 'analista', email: 'analista@aquachile.cl' } }));
+vi.mock('../../context/AuthContext.jsx', () => ({
+  useAuth: () => ({ usuario: authMock.usuario }),
+}));
+
+const RESPUESTA = {
+  ok: true,
+  total: 2,
+  conteos: { Pendiente: 1, 'En proceso': 1, Finalizada: 0 },
+  columnas: {
+    Pendiente: [
+      {
+        id: 'cand-1',
+        folio: 'AQ-2026-00000001',
+        candidato: 'Ana Pérez',
+        oferta: 'Monitor Producción',
+        cargo: 'Monitor Producción',
+        evaluador: 'evaluador@aquachile.cl',
+        evaluadorEmail: 'evaluador@aquachile.cl',
+        estado: 'Pendiente',
+        estadoProceso: 'Pendiente',
+        actualizadoPor: 'analista@aquachile.cl',
+        actualizadoEn: '2026-12-09T15:00:00.000Z',
+      },
+    ],
+    'En proceso': [
+      {
+        id: 'cand-2',
+        folio: 'AQ-2026-00000002',
+        candidato: 'Juan Soto',
+        oferta: 'Analista',
+        cargo: 'Analista',
+        evaluador: 'psicologo@aquachile.cl',
+        evaluadorEmail: 'psicologo@aquachile.cl',
+        estado: 'En proceso',
+        estadoProceso: 'En Proceso',
+        actualizadoPor: 'psicologo@aquachile.cl',
+        actualizadoEn: '2026-12-10T10:00:00.000Z',
+      },
+    ],
+    Finalizada: [],
+  },
+  tarjetas: [
+    {
+      id: 'cand-1',
+      folio: 'AQ-2026-00000001',
+      candidato: 'Ana Pérez',
+      oferta: 'Monitor Producción',
+      cargo: 'Monitor Producción',
+      evaluador: 'evaluador@aquachile.cl',
+      evaluadorEmail: 'evaluador@aquachile.cl',
+      estado: 'Pendiente',
+      estadoProceso: 'Pendiente',
+      actualizadoPor: 'analista@aquachile.cl',
+      actualizadoEn: '2026-12-09T15:00:00.000Z',
+    },
+    {
+      id: 'cand-2',
+      folio: 'AQ-2026-00000002',
+      candidato: 'Juan Soto',
+      oferta: 'Analista',
+      cargo: 'Analista',
+      evaluador: 'psicologo@aquachile.cl',
+      evaluadorEmail: 'psicologo@aquachile.cl',
+      estado: 'En proceso',
+      estadoProceso: 'En Proceso',
+      actualizadoPor: 'psicologo@aquachile.cl',
+      actualizadoEn: '2026-12-10T10:00:00.000Z',
+    },
+  ],
+};
+
+function renderKanban() {
+  return render(
+    <MemoryRouter>
+      <ToastProvider>
+        <Kanban />
+      </ToastProvider>
+    </MemoryRouter>,
+  );
+}
+
+describe('Kanban', () => {
+  afterEach(cleanup);
+  beforeEach(() => {
+    mocks.obtenerKanban.mockReset();
+    mocks.moverTarjetaKanban.mockReset();
+    authMock.usuario = { nombre: 'Ana', rol: 'analista', email: 'analista@aquachile.cl' };
+  });
+
+  test('renderiza 3 columnas, contadores, tarjetas y trazabilidad', async () => {
+    mocks.obtenerKanban.mockResolvedValue(RESPUESTA);
+    renderKanban();
+
+    expect(await screen.findByText('Tablero Kanban')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Pendiente' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'En proceso' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Finalizada' })).toBeInTheDocument();
+
+    const colPendiente = screen.getByTestId('columna-Pendiente');
+    const colProceso = screen.getByTestId('columna-En proceso');
+    const colFinal = screen.getByTestId('columna-Finalizada');
+    expect(within(colPendiente).getByText('1')).toBeInTheDocument();
+    expect(within(colProceso).getByText('1')).toBeInTheDocument();
+    expect(within(colFinal).getByText('0')).toBeInTheDocument();
+
+    expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
+    expect(screen.getAllByText('Monitor Producción').length).toBeGreaterThan(0);
+    expect(screen.getByText('AQ-2026-00000001')).toBeInTheDocument();
+    expect(screen.getAllByText(/evaluador@aquachile.cl/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Última actualización/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Ver ficha' })[0]).toHaveAttribute('href', '/candidatos/cand-1/ficha');
+  });
+
+  test('mueve tarjeta por selector/botón con payload exacto y actualiza UI', async () => {
+    const user = userEvent.setup();
+    mocks.obtenerKanban.mockResolvedValue(RESPUESTA);
+    mocks.moverTarjetaKanban.mockResolvedValue({
+      ok: true,
+      mensaje: 'Evaluación movida a "En proceso"',
+      tarjeta: { id: 'cand-1', estado: 'En proceso', evaluador: 'evaluador@aquachile.cl', actualizadoEn: '2026-12-10T12:00:00.000Z' },
+    });
+    renderKanban();
+    await screen.findByText('Ana Pérez');
+
+    const tarjeta = screen.getByTestId('tarjeta-cand-1');
+    await user.selectOptions(within(tarjeta).getByLabelText('Mover a'), 'En proceso');
+    await user.type(within(tarjeta).getByLabelText('Motivo / observación (opcional)'), 'Asignación de evaluador');
+    await user.click(within(tarjeta).getByRole('button', { name: 'Mover' }));
+
+    await waitFor(() => expect(mocks.moverTarjetaKanban).toHaveBeenCalledWith('cand-1', {
+      estado: 'En proceso',
+      evaluadorId: 'evaluador@aquachile.cl',
+      motivo: 'Asignación de evaluador',
+    }));
+    await waitFor(() => expect(within(screen.getByTestId('columna-En proceso')).getByText('Ana Pérez')).toBeInTheDocument());
+  });
+
+  test('mueve tarjeta por drag and drop y llama PATCH', async () => {
+    mocks.obtenerKanban.mockResolvedValue(RESPUESTA);
+    mocks.moverTarjetaKanban.mockResolvedValue({ ok: true, tarjeta: { id: 'cand-1', estado: 'Finalizada' } });
+    renderKanban();
+    await screen.findByText('Ana Pérez');
+
+    const tarjeta = screen.getByTestId('tarjeta-cand-1');
+    const destino = screen.getByTestId('columna-Finalizada');
+    const dataTransfer = { data: {}, setData(key, value) { this.data[key] = value; }, getData(key) { return this.data[key]; }, effectAllowed: 'move' };
+
+    fireEvent.dragStart(tarjeta, { dataTransfer });
+    fireEvent.dragOver(destino, { dataTransfer });
+    fireEvent.drop(destino, { dataTransfer });
+
+    await waitFor(() => expect(mocks.moverTarjetaKanban).toHaveBeenCalledWith('cand-1', expect.objectContaining({ estado: 'Finalizada' })));
+  });
+
+  test('maneja error de API sin crashear', async () => {
+    mocks.obtenerKanban.mockRejectedValue({ message: 'No autorizado', codigo: 403 });
+    renderKanban();
+    expect(await screen.findByRole('alert')).toHaveTextContent('No autorizado');
+    expect(screen.getByRole('button', { name: /Reintentar/i })).toBeInTheDocument();
+  });
+
+  test('modo solo lectura para jefatura: sin mover ni arrastrar', async () => {
+    authMock.usuario = { nombre: 'Jefa', rol: 'jefatura', email: 'jefatura@aquachile.cl' };
+    mocks.obtenerKanban.mockResolvedValue(RESPUESTA);
+    renderKanban();
+    await screen.findByText('Ana Pérez');
+
+    expect(screen.getByText('Modo Solo Lectura — Sin permisos de modificación')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Mover' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Mover a')).not.toBeInTheDocument();
+    expect(screen.getByTestId('tarjeta-cand-1')).toHaveAttribute('draggable', 'false');
+  });
+});

@@ -26,6 +26,8 @@ export default function Agenda() {
   const { t } = useIdioma();
   const { mostrarToast } = useToast();
   const puedeEvaluar = usuario?.rol === 'psicologo';
+  const esJefatura = usuario?.rol === 'jefatura';
+  const puedeGestionar = puedeEvaluar && !esJefatura;
   const [parametros, setParametros] = useSearchParams();
   const candidatoParam = parametros.get('candidato') ?? '';
   const [candidatos, setCandidatos] = useState([]);
@@ -173,11 +175,12 @@ export default function Agenda() {
           <p>{t('agenda.bajada')}</p>
         </div>
         <div className="cabecera-dashboard-acciones">
-          {puedeEvaluar && (
+          {puedeGestionar && (
             <button type="button" className="boton boton-primario" onClick={abrirNueva}>
               <i className="bi bi-calendar-plus" aria-hidden="true" /> {t('agenda.nueva')}
             </button>
           )}
+          {esJefatura && <span className="chip-rol">{t('nav.soloLectura')}</span>}
           <button
             type="button"
             className="boton boton-secundario"
@@ -206,7 +209,7 @@ export default function Agenda() {
 
       <EstadoSincronizacion
         estado={estadoGoogle}
-        puedeGestionar={puedeEvaluar}
+        puedeGestionar={puedeGestionar}
         onActualizar={cargarGoogle}
       />
 
@@ -279,7 +282,7 @@ export default function Agenda() {
       {!cargando && !error && (
         <ListaEntrevistas
           entrevistas={entrevistas}
-          puedeEvaluar={puedeEvaluar}
+          puedeEvaluar={puedeGestionar}
           sincronizandoId={sincronizandoId}
           confirmandoId={confirmandoId}
           onEditar={editar}
@@ -288,7 +291,7 @@ export default function Agenda() {
         />
       )}
 
-      {mostrarModal && puedeEvaluar && (
+      {mostrarModal && puedeGestionar && (
         <ModalEntrevista
           candidatos={candidatos}
           entrevista={enEdicion}

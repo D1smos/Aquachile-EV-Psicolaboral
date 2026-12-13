@@ -18,8 +18,10 @@ const CUENTAS_DEMO = [
   },
 ];
 
+const DOMINIO_CORPORATIVO = '@aquachile.cl';
+
 export default function Login() {
-  const { iniciarSesion, autenticado } = useAuth();
+  const { iniciarSesion, iniciarSesionEntraId, autenticado } = useAuth();
   const { t, traducirRol, traducirMensajeValidacion } = useIdioma();
   const { mostrarToast } = useToast();
   const navigate = useNavigate();
@@ -31,6 +33,9 @@ export default function Login() {
   const [errorServidor, setErrorServidor] = useState(null);
   const [enviando, setEnviando] = useState(false);
   const [verPassword, setVerPassword] = useState(false);
+  const [correoEntraId, setCorreoEntraId] = useState('');
+  const [errorEntraId, setErrorEntraId] = useState(null);
+  const [enviandoEntraId, setEnviandoEntraId] = useState(false);
 
   const modificar = (evento) => {
     const { name, value } = evento.target;
@@ -44,6 +49,8 @@ export default function Login() {
     setErrorServidor(null);
     mostrarToast(t('login.cuentaCargada', { rol: traducirRol(cuenta.rol).toLowerCase() }), 'info');
   };
+
+  const destinoPorRol = (usuario) => (usuario?.rol === 'jefatura' ? '/jefatura' : destino);
 
   const enviar = async (evento) => {
     evento.preventDefault();
@@ -59,12 +66,43 @@ export default function Login() {
     try {
       const usuario = await iniciarSesion(credenciales);
       mostrarToast(t('login.bienvenido', { nombre: usuario.nombre }), 'exito');
-      navigate(destino, { replace: true });
+      navigate(destinoPorRol(usuario), { replace: true });
     } catch (error) {
       setErrorServidor(error.message);
       mostrarToast(error.message, 'error');
     } finally {
       setEnviando(false);
+    }
+  };
+
+  const enviarEntraId = async (evento) => {
+    evento.preventDefault();
+    const correo = correoEntraId.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(correo)) {
+      setErrorEntraId(t('login.entraCorreoInvalido'));
+      return;
+    }
+    if (!correo.endsWith(DOMINIO_CORPORATIVO)) {
+      setErrorEntraId(t('login.entraDominioInvalido'));
+      return;
+    }
+
+    setErrorEntraId(null);
+    setEnviandoEntraId(true);
+    try {
+      const usuario = await iniciarSesionEntraId(correo);
+      mostrarToast(t('login.bienvenido', { nombre: usuario.nombre }), 'exito');
+      navigate(destinoPorRol(usuario), { replace: true });
+    } catch (error) {
+      const mensaje = error?.codigo === 400
+        ? t('login.entraCorreoInvalido')
+        : error?.codigo === 403
+          ? t('login.entraNoAutorizado')
+          : error.message;
+      setErrorEntraId(mensaje);
+      mostrarToast(mensaje, 'error');
+    } finally {
+      setEnviandoEntraId(false);
     }
   };
 
@@ -171,6 +209,52 @@ export default function Login() {
           <Link className="enlace-volver" to="/postulacion">
             <i className="bi bi-arrow-left" aria-hidden="true" /> {t('login.volver')}
           </Link>
+
+          <div className="login-demo login-entraid" role="group" aria-labelledby="login-entraid-titulo">
+            <div className="login-demo-cabecera">
+              <span className="login-demo-titulo" id="login-entraid-titulo">
+                {t('login.entraTitulo')}
+              </span>
+              <span className="login-demo-nota">{t('login.entraNota')}</span>
+            </div>
+
+            {errorEntraId && (
+              <div className="alerta alerta-error" role="alert">
+                <i className="bi bi-exclamation-triangle" aria-hidden="true" /> {errorEntraId}
+              </div>
+            )}
+
+            <div className="login-entraid-formulario">
+              <div className={`campo-formulario ${errorEntraId ? 'campo-con-error' : ''}`}>
+                <label className="etiqueta-campo" htmlFor="correoEntraId">
+                  {t('login.entraCorreo')}
+                </label>
+                <div className="campo-con-icono">
+                  <i className="bi bi-building" aria-hidden="true" />
+                  <input
+                    id="correoEntraId"
+                    name="correoEntraId"
+                    type="email"
+                    className="control-campo"
+                    autoComplete="username"
+                    maxLength={120}
+                    placeholder="nombre@aquachile.cl"
+                    value={correoEntraId}
+                    onChange={(evento) => {
+                      setCorreoEntraId(evento.target.value);
+                      setErrorEntraId(null);
+                    }}
+                    aria-invalid={Boolean(errorEntraId)}
+                  />
+                </div>
+                {errorEntraId && <small className="error-campo">{errorEntraId}</small>}
+              </div>
+
+              <button type="button" className="boton boton-secundario w-100" disabled={enviandoEntraId} onClick={enviarEntraId}>
+                {enviandoEntraId ? t('login.verificando') : t('login.entraBoton')}
+              </button>
+            </div>
+          </div>
 
           <div className="login-demo" role="group" aria-labelledby="login-demo-titulo">
             <div className="login-demo-cabecera">

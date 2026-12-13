@@ -12,8 +12,8 @@ function PantallaCargando() {
   );
 }
 
-export default function RutaProtegida({ children }) {
-  const { autenticado, verificando } = useAuth();
+export default function RutaProtegida({ children, rolesPermitidos }) {
+  const { autenticado, verificando, usuario } = useAuth();
   const ubicacion = useLocation();
 
   if (verificando) {
@@ -28,6 +28,10 @@ export default function RutaProtegida({ children }) {
         state={{ origen: `${ubicacion.pathname}${ubicacion.search}` }}
       />
     );
+  }
+
+  if (Array.isArray(rolesPermitidos) && rolesPermitidos.length > 0 && !rolesPermitidos.includes(usuario?.rol)) {
+    return <Navigate to="/dashboard" replace state={{ sinPermiso: true, desde: ubicacion.pathname }} />;
   }
 
   return children;

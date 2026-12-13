@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar.jsx';
 import Footer from '../components/Footer.jsx';
 import Sidebar from '../components/Sidebar.jsx';
+import TutorialGuiado, { claveTutorial } from '../components/TutorialGuiado.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useIdioma } from '../context/IdiomaContext.jsx';
 import './AppLayout.css';
@@ -28,6 +29,18 @@ export default function AppLayout() {
     pathname.startsWith('/candidatos/');
   const temaRol = claseTemaRol(usuario?.rol);
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [tutorialAbierto, setTutorialAbierto] = useState(false);
+
+  useEffect(() => {
+    if (!privada || !usuario) return;
+    try {
+      if (!localStorage.getItem(claveTutorial(usuario))) {
+        setTutorialAbierto(true);
+      }
+    } catch {
+      /* sin localStorage */
+    }
+  }, [privada, usuario?.email, usuario?.rol]);
 
   useEffect(() => {
     setMenuAbierto(false);
@@ -65,7 +78,11 @@ export default function AppLayout() {
   if (privada) {
     return (
       <div className={`app-layout app-layout-privado ${temaRol}`}>
-        <Sidebar abierto={menuAbierto} onCerrar={() => setMenuAbierto(false)} />
+        <Sidebar
+          abierto={menuAbierto}
+          onCerrar={() => setMenuAbierto(false)}
+          onAbrirTutorial={() => setTutorialAbierto(true)}
+        />
 
         {menuAbierto && (
           <button
@@ -75,6 +92,8 @@ export default function AppLayout() {
             onClick={() => setMenuAbierto(false)}
           />
         )}
+
+        <TutorialGuiado abierto={tutorialAbierto} alCerrar={() => setTutorialAbierto(false)} usuario={usuario} />
 
         <div className="app-contenido-privado">
           <header className="barra-privada-movil">

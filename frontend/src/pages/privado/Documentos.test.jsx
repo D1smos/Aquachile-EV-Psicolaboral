@@ -172,6 +172,27 @@ describe('Página de documentos', () => {
     await waitFor(() => expect(api.get.mock.calls.at(-1)[0]).toMatch(/^\/archivos\?/));
   });
 
+  it('muestra badges de tipo/consentimiento y estado de extracción cuando vienen del backend', async () => {
+    api.get.mockImplementation((ruta) => {
+      if (ruta.startsWith('/archivos?')) {
+        return Promise.resolve({
+          total: 1,
+          archivos: [{
+            id: 'n1', candidatoId: 'c-9', candidatoNombre: 'Ana Pérez', folio: 'AQ-2026-0001',
+            nombreOriginal: 'notas.pdf', tipoDocumento: 'notas_entrevista', consentimientoTranscripcion: true,
+            estadoExtraccion: 'ok', tamano: 100, creadoEn: '2026-01-10T10:00:00.000Z',
+          }],
+        });
+      }
+      return Promise.reject(new Error('no'));
+    });
+    montar();
+    expect(await screen.findByText('notas.pdf')).toBeInTheDocument();
+    expect(screen.getAllByText(/Notas \/ transcripción de entrevista/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Consentimiento transcripción: otorgado/i)).toBeInTheDocument();
+    expect(screen.getByText('ok')).toBeInTheDocument();
+  });
+
   it('muestra errores de carga y permite reintentar', async () => {
     const user = userEvent.setup();
     api.get.mockRejectedValueOnce(new Error('No se pudo cargar documentos'));

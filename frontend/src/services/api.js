@@ -64,6 +64,26 @@ export const api = {
   patch: (ruta, cuerpo) => ejecutar('PATCH', ruta, { cuerpo }),
   put: (ruta, cuerpo) => ejecutar('PUT', ruta, { cuerpo }),
   eliminar: (ruta) => ejecutar('DELETE', ruta),
+  login: (credenciales) => ejecutar('POST', '/auth/login', { cuerpo: credenciales }),
+  loginEntraId: (email) => ejecutar('POST', '/auth/entra-id', { cuerpo: { email } }),
+  resumenJefatura: (filtros = {}) => {
+    const parametros = new URLSearchParams(
+      Object.entries(filtros).filter(([, valor]) => String(valor ?? '').trim()),
+    );
+    const consulta = parametros.size ? `?${parametros.toString()}` : '';
+    return ejecutar('GET', `/jefatura/resumen${consulta}`);
+  },
+  obtenerKanban: (filtros = {}) => {
+    const parametros = new URLSearchParams(
+      Object.entries(filtros).filter(([, valor]) => String(valor ?? '').trim()),
+    );
+    const consulta = parametros.size ? `?${parametros.toString()}` : '';
+    return ejecutar('GET', `/kanban${consulta}`);
+  },
+  moverTarjetaKanban: (candidatoId, payload) =>
+    ejecutar('PATCH', `/kanban/${encodeURIComponent(candidatoId)}`, { cuerpo: payload }),
+  subirDocumentoCandidato: (candidatoId, formData) =>
+    ejecutar('POST', `/candidatos/${encodeURIComponent(candidatoId)}/documentos`, { cuerpo: formData }),
   ofertasPublicas: (filtros = {}) => {
     const parametros = new URLSearchParams(Object.entries(filtros).filter(([, valor]) => String(valor ?? '').trim()));
     const consulta = parametros.size ? `?${parametros}` : '';
@@ -73,7 +93,10 @@ export const api = {
   ofertasPrivadas: () => ejecutar('GET', '/ofertas'),
   crearOferta: (oferta) => ejecutar('POST', '/ofertas', { cuerpo: oferta }),
   actualizarOferta: (id, oferta) => ejecutar('PUT', `/ofertas/${encodeURIComponent(id)}`, { cuerpo: oferta }),
-  cambiarEstadoOferta: (id, estado) => ejecutar('PATCH', `/ofertas/${encodeURIComponent(id)}/estado`, { cuerpo: { estado } }),
+  cambiarEstadoOferta: (id, payload) =>
+    ejecutar('PATCH', `/ofertas/${encodeURIComponent(id)}/estado`, {
+      cuerpo: typeof payload === 'string' ? { estado: payload } : payload,
+    }),
   eliminarOferta: (id) => ejecutar('DELETE', `/ofertas/${encodeURIComponent(id)}`),
   descargarCv: async (candidatoId, archivoId) => {
     const blobOriginal = await api.blob(`/candidatos/${encodeURIComponent(candidatoId)}/archivos/${encodeURIComponent(archivoId)}`);

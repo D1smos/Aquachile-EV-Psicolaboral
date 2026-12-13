@@ -117,6 +117,19 @@ describe('Agenda', () => {
     );
   });
 
+  it('en modo jefatura oculta acciones de escritura pero mantiene visible Meet', async () => {
+    mocks.rol = 'jefatura';
+    renderAgenda();
+
+    expect(await screen.findByText('Entrevista inicial')).toBeInTheDocument();
+    expect(screen.getByText('Solo lectura')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Nueva entrevista/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Editar/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sincronizar/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Eliminar/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Entrar a Meet/ })).toHaveAttribute('href', ENTREVISTA.meetUrl);
+  });
+
   it('agenda una entrevista desde el modal', async () => {
     mocks.crearEntrevista.mockResolvedValue({
       ok: true,

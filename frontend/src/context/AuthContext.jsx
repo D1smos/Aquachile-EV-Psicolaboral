@@ -59,13 +59,22 @@ export function AuthProvider({ children }) {
     };
   }, [mostrarToast]);
 
-  const iniciarSesion = useCallback(async (credenciales) => {
-    const datos = await api.post('/auth/login', credenciales);
+  const completarSesion = useCallback((datos) => {
     guardarToken(datos.token);
     guardarUsuario(datos.usuario);
     setUsuario(datos.usuario);
     return datos.usuario;
   }, []);
+
+  const iniciarSesion = useCallback(async (credenciales) => {
+    const datos = await api.post('/auth/login', credenciales);
+    return completarSesion(datos);
+  }, [completarSesion]);
+
+  const iniciarSesionEntraId = useCallback(async (email) => {
+    const datos = await api.loginEntraId(email);
+    return completarSesion(datos);
+  }, [completarSesion]);
 
   const cerrarSesion = useCallback(() => {
     borrarSesion();
@@ -78,9 +87,10 @@ export function AuthProvider({ children }) {
       verificando,
       autenticado: Boolean(usuario),
       iniciarSesion,
+      iniciarSesionEntraId,
       cerrarSesion,
     }),
-    [usuario, verificando, iniciarSesion, cerrarSesion],
+    [usuario, verificando, iniciarSesion, iniciarSesionEntraId, cerrarSesion],
   );
 
   return <ContextoAuth.Provider value={valor}>{children}</ContextoAuth.Provider>;

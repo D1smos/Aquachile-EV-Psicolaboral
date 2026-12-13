@@ -75,6 +75,8 @@ export default function Dashboard() {
   const navegar = useNavigate();
   const puedeEvaluar = usuario?.rol === 'psicologo';
   const esAnalista = usuario?.rol === 'analista';
+  const esJefatura = usuario?.rol === 'jefatura';
+  const puedeEditar = puedeEvaluar && !esJefatura;
   const [candidatos, setCandidatos] = useState([]);
   const [catalogo, setCatalogo] = useState(null);
   const [cuestionario, setCuestionario] = useState(null);
@@ -87,6 +89,7 @@ export default function Dashboard() {
   const [mostrarNuevo, setMostrarNuevo] = useState(false);
   const [editando, setEditando] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  const [ultimoCorreo, setUltimoCorreo] = useState(null);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -202,6 +205,7 @@ export default function Dashboard() {
       );
       setSeleccion((previo) => (previo?.id === id ? datos.candidato : previo));
       sincronizarSeguimientoLocal(datos.candidato);
+      if (datos.correo) setUltimoCorreo({ ...datos.correo, mensaje: datos.mensaje, fecha: new Date().toISOString() });
       if (datos.correo?.enviado) {
         mostrarToast(`${datos.mensaje}${t('dashboard.toastCorreo')}`, 'exito');
       } else if (datos.correo) {
@@ -279,6 +283,7 @@ export default function Dashboard() {
       const mensaje = t('dashboard.toastEvaluacion', {
         idoneidad: traducirIdoneidad(datos.candidato.idoneidad),
       });
+      if (datos.correo) setUltimoCorreo({ ...datos.correo, mensaje, fecha: new Date().toISOString() });
       if (datos.correo?.enviado) {
         mostrarToast(`${mensaje}${t('dashboard.toastCorreo')}`, 'exito');
       } else if (datos.correo) {
@@ -312,11 +317,12 @@ export default function Dashboard() {
           )}
         </div>
         <div className="cabecera-dashboard-acciones">
-          {puedeEvaluar && (
+          {puedeEditar && (
             <button type="button" className="boton boton-primario" onClick={() => setMostrarNuevo(true)}>
               <i className="bi bi-person-plus-fill" aria-hidden="true" /> {t('dashboard.nuevo')}
             </button>
           )}
+          {esJefatura && <span className="chip-rol">{t('nav.soloLectura')}</span>}
           <button type="button" className="boton boton-secundario" onClick={descargarCsv}>
             <i className="bi bi-file-earmark-spreadsheet" aria-hidden="true" /> {t('dashboard.exportar')}
           </button>
@@ -339,6 +345,17 @@ export default function Dashboard() {
 
       {!cargando && !error && (
         <>
+          {ultimoCorreo && (
+            <div className={`alerta ${ultimoCorreo.enviado ? 'alerta-ok' : 'alerta-advertencia'}`} role="status" aria-live="polite">
+              <div>
+                <strong>{t('dashboard.correoEstadoTitulo')}:</strong>{' '}
+                {ultimoCorreo.enviado ? t('dashboard.correoEnviado') : t('dashboard.correoNoEnviado')}
+                {ultimoCorreo.tipo ? ` · ${ultimoCorreo.tipo}` : ''}
+                {ultimoCorreo.destinatario ? ` · ${ultimoCorreo.destinatario}` : ''}
+                {ultimoCorreo.motivo ? ` · ${ultimoCorreo.motivo}` : ''}
+              </div>
+            </div>
+          )}
           <section className="rejilla-kpi row g-3" id="metricas" aria-label={t('dashboard.metricasAria')}>
             <div className="col-6 col-md-4 col-xl-3">
               <TarjetaMetrica
@@ -408,7 +425,7 @@ export default function Dashboard() {
               onInforme={descargarInforme}
               onEliminar={eliminarCandidato}
               onFicha={(candidato) => navegar(`/candidatos/${candidato.id}/ficha`)}
-              puedeEvaluar={puedeEvaluar}
+              puedeEvaluar={puedeEditar}
             />
             {totalPaginas > 1 && (
               <nav className="paginacion" aria-label={t('dashboard.paginaAria')}>
@@ -438,7 +455,7 @@ export default function Dashboard() {
         </>
       )}
 
-      {seleccion && cuestionario && (
+      {seleccion && cuestionario && puedeEditar && (
         <ModalEvaluacion
           candidato={seleccion}
           cuestionario={cuestionario}
@@ -454,7 +471,7 @@ export default function Dashboard() {
         <ModalHistorial candidato={historialDe} onCerrar={() => setHistorialDe(null)} />
       )}
 
-      {mostrarNuevo && (
+      {mostrarNuevo && puedeEditar && (
         <ModalNuevoCandidato
           catalogo={catalogo}
           onCerrar={() => setMostrarNuevo(false)}
@@ -462,7 +479,7 @@ export default function Dashboard() {
         />
       )}
 
-      {editando && (
+      {editando && puedeEditar && (
         <ModalNuevoCandidato
           catalogo={catalogo}
           candidatoExistente={editando}

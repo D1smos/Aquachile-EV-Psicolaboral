@@ -21,7 +21,7 @@ const inicialesDe = (nombre) =>
     .join('')
     .toUpperCase() || 'AC';
 
-export default function Sidebar({ abierto = false, onCerrar }) {
+export default function Sidebar({ abierto = false, onCerrar, onAbrirTutorial }) {
   const { usuario, cerrarSesion } = useAuth();
   const { t, traducirRol } = useIdioma();
   const { mostrarToast } = useToast();
@@ -31,6 +31,8 @@ export default function Sidebar({ abierto = false, onCerrar }) {
 
   const rol = traducirRol(usuario?.rol);
   const esAnalista = usuario?.rol === 'analista';
+  const esJefatura = usuario?.rol === 'jefatura';
+  const puedeVerJefatura = usuario?.rol === 'jefatura' || usuario?.rol === 'analista';
   const enDashboard = pathname.startsWith('/dashboard');
   const seccionActiva = pathname.startsWith('/candidatos/')
     ? 'candidatos'
@@ -146,22 +148,53 @@ export default function Sidebar({ abierto = false, onCerrar }) {
         <SelectorIdioma />
       </div>
 
-      <nav className="menu-nav" aria-label={t('nav.seccionesPanel')}>
-        {SECCIONES.map((seccion) => (
-          <button
-            key={seccion.id}
-            type="button"
-            className={`menu-enlace${seccionActiva === seccion.id ? ' activo' : ''}`}
-            aria-current={seccionActiva === seccion.id ? 'true' : undefined}
-            onClick={() => irASeccion(seccion.id)}
-          >
-            <i className={`bi ${seccion.icono}`} aria-hidden="true" />
-            <span>{t(seccion.clave)}</span>
-          </button>
-        ))}
-      </nav>
+      {!esJefatura && (
+        <nav className="menu-nav" aria-label={t('nav.seccionesPanel')}>
+          {SECCIONES.map((seccion) => (
+            <button
+              key={seccion.id}
+              type="button"
+              className={`menu-enlace${seccionActiva === seccion.id ? ' activo' : ''}`}
+              aria-current={seccionActiva === seccion.id ? 'true' : undefined}
+              onClick={() => irASeccion(seccion.id)}
+            >
+              <i className={`bi ${seccion.icono}`} aria-hidden="true" />
+              <span>{t(seccion.clave)}</span>
+            </button>
+          ))}
+        </nav>
+      )}
 
       <div className="menu-secundario">
+        <button
+          type="button"
+          className="menu-enlace menu-enlace-suave"
+          onClick={() => {
+            onCerrar?.();
+            onAbrirTutorial?.();
+          }}
+        >
+          <i className="bi bi-question-circle" aria-hidden="true" />
+          <span>{t('nav.tutorial')}</span>
+        </button>
+        {puedeVerJefatura && (
+          <NavLink
+            to="/jefatura"
+            className={({ isActive }) => `menu-enlace menu-enlace-suave${isActive ? ' activo' : ''}`}
+            onClick={onCerrar}
+          >
+            <i className="bi bi-speedometer2" aria-hidden="true" />
+            <span>{t('nav.panelJefatura')}</span>
+          </NavLink>
+        )}
+        <NavLink
+          to="/kanban"
+          className={({ isActive }) => `menu-enlace menu-enlace-suave${isActive ? ' activo' : ''}`}
+          onClick={onCerrar}
+        >
+          <i className="bi bi-kanban" aria-hidden="true" />
+          <span>{t('nav.kanban')}</span>
+        </NavLink>
         {esAnalista && (
           <button
             type="button"
@@ -173,22 +206,26 @@ export default function Sidebar({ abierto = false, onCerrar }) {
             <span>{t('nav.ofertas')}</span>
           </button>
         )}
-        <NavLink
-          to="/agenda"
-          className={({ isActive }) => `menu-enlace menu-enlace-suave${isActive ? ' activo' : ''}`}
-          onClick={onCerrar}
-        >
-          <i className="bi bi-calendar2-week" aria-hidden="true" />
-          <span>{t('nav.agenda')}</span>
-        </NavLink>
-        <NavLink
-          to="/documentos"
-          className={({ isActive }) => `menu-enlace menu-enlace-suave${isActive ? ' activo' : ''}`}
-          onClick={onCerrar}
-        >
-          <i className="bi bi-folder2-open" aria-hidden="true" />
-          <span>{t('nav.documentos')}</span>
-        </NavLink>
+        {!esJefatura && (
+          <>
+            <NavLink
+              to="/agenda"
+              className={({ isActive }) => `menu-enlace menu-enlace-suave${isActive ? ' activo' : ''}`}
+              onClick={onCerrar}
+            >
+              <i className="bi bi-calendar2-week" aria-hidden="true" />
+              <span>{t('nav.agenda')}</span>
+            </NavLink>
+            <NavLink
+              to="/documentos"
+              className={({ isActive }) => `menu-enlace menu-enlace-suave${isActive ? ' activo' : ''}`}
+              onClick={onCerrar}
+            >
+              <i className="bi bi-folder2-open" aria-hidden="true" />
+              <span>{t('nav.documentos')}</span>
+            </NavLink>
+          </>
+        )}
         <Link to="/" className="menu-enlace menu-enlace-suave" onClick={onCerrar}>
           <i className="bi bi-globe2" aria-hidden="true" />
           <span>{t('nav.sitioPublico')}</span>
@@ -204,7 +241,8 @@ export default function Sidebar({ abierto = false, onCerrar }) {
           <div className="menu-usuario-datos">
             <strong>{usuario?.nombre ?? t('nav.usuario')}</strong>
             <small title={usuario?.email}>
-              {rol} · {usuario?.email}
+              {rol}
+              {esJefatura ? ` · ${t('nav.soloLectura')}` : ''} · {usuario?.email}
             </small>
           </div>
         </div>

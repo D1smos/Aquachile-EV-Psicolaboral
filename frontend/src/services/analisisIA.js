@@ -13,7 +13,9 @@ export const solicitarAsistenciaEvaluacion = (candidatoId, payload = {}) =>
   api.post(`/candidatos/${candidatoId}/asistente`, payload);
 
 export const subirDocumentoCandidato = (candidatoId, formData) =>
-  api.post(`/candidatos/${candidatoId}/documentos`, formData);
+  api.subirDocumentoCandidato
+    ? api.subirDocumentoCandidato(candidatoId, formData)
+    : api.post(`/candidatos/${candidatoId}/documentos`, formData);
 
 export const obtenerTextoDocumento = (candidatoId, archivoId) =>
   api.get(`/candidatos/${candidatoId}/documentos/${archivoId}/texto`);
