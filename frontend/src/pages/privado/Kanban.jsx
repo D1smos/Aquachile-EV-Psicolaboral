@@ -92,11 +92,13 @@ export default function Kanban() {
 
   const mover = async (tarjeta, estadoDestino) => {
     if (soloLectura || !tarjeta?.id || !estadoDestino || estadoDestino === tarjeta.estado) return;
+    if (moviendoId === tarjeta.id) return;
     setMoviendoId(tarjeta.id);
     setAviso(null);
     try {
       const payload = { estado: estadoDestino };
-      if (tarjeta.evaluador || tarjeta.evaluadorEmail) payload.evaluadorId = tarjeta.evaluadorEmail || tarjeta.evaluador;
+      const evaluadorId = tarjeta.evaluadorEmail || (String(tarjeta.evaluador || '').includes('@') ? tarjeta.evaluador : '');
+      if (evaluadorId) payload.evaluadorId = evaluadorId;
       const motivo = String(motivos[tarjeta.id] ?? '').trim();
       if (motivo) payload.motivo = motivo;
       const respuesta = await api.moverTarjetaKanban(tarjeta.id, payload);
@@ -106,9 +108,10 @@ export default function Kanban() {
         return normalizarRespuesta({ tarjetas: sinActual });
       });
       setMotivos((previo) => ({ ...previo, [tarjeta.id]: '' }));
+      setDestinos((previo) => ({ ...previo, [tarjeta.id]: '' }));
       setAviso({ tipo: 'success', texto: respuesta?.mensaje || t('kanban.movida') });
     } catch (capturado) {
-      setAviso({ tipo: 'danger', texto: capturado.message || t('kanban.errorMover') });
+      setAviso({ tipo: 'danger', texto: capturado?.message || t('kanban.errorMover') });
     } finally {
       setMoviendoId(null);
     }
@@ -123,9 +126,11 @@ export default function Kanban() {
   const onDrop = async (evento, estadoDestino) => {
     evento.preventDefault();
     if (soloLectura) return;
-    const id = evento.dataTransfer.getData('text/plain');
-    const tarjeta = datos.tarjetas.find((item) => item.id === id);
-    if (tarjeta) await mover(tarjeta, estadoDestino);
+    const id = evento.dataTransfer?.getData('text/plain');
+    if (!id) return;
+    const tarjeta = datos.tarjetas.find((item) => String(item.id) === String(id));
+    if (!tarjeta || tarjeta.estado === estadoDestino) return;
+    await mover(tarjeta, estadoDestino);
   };
 
   const totalTarjetas = datos.tarjetas.length;
@@ -167,7 +172,7 @@ export default function Kanban() {
             <label className="etiqueta-campo" htmlFor="kanban-evaluador">{t('jefatura.filtroEvaluador')}</label>
             <select id="kanban-evaluador" name="evaluadorId" className="control-campo" value={filtros.evaluadorId} onChange={(e) => setFiltros((p) => ({ ...p, evaluadorId: e.target.value }))}>
               <option value="">{t('jefatura.todosEvaluadores')}</option>
-              {evaluadores.map((correo) => <option key={correo} value={correo}>{correo}</option>)}
+              {evaluadores.map((correo) => <option key={`evaluador-${correo}`} value={correo}>{correo}</option>)}
             </select>
           </div>
           <div className="col-12 col-md-3 d-flex gap-2 kanban-filtros-acciones">
@@ -192,7 +197,7 @@ export default function Kanban() {
             {COLUMNAS.map((columna) => {
               const ui = COLUMNA_UI[columna];
               return (
-                <div key={columna} className={`kanban-resumen-item kanban-resumen-item-${ui.tono}`}>
+                <div key={`resumen-${columna}`} className={`kanban-resumen-item kanban-resumen-item-${ui.tono}`}>
                   <span className="kanban-resumen-punto" aria-hidden="true" />
                   <span>{t(`kanban.${ui.clave}`)}</span>
                   <strong>{(datos.columnas[columna] ?? []).length}</strong>
@@ -207,6 +212,7 @@ export default function Kanban() {
               const ui = COLUMNA_UI[columna];
               return (
                 <section
+                  key={`columna-${columna}`}
                   className={`kanban-columna kanban-columna-${ui.tono}`}
                   aria-labelledby={`kanban-col-${columna}`}
                   onDragOver={(e) => { if (!soloLectura) e.preventDefault(); }}
@@ -233,9 +239,9 @@ export default function Kanban() {
                       </div>
                     ) : (
                       <div className="kanban-lista">
-                        {tarjetas.map((tarjeta) => (
+                        {tarjetas.map((tarjeta, indice) => (
                           <article
-                            key={tarjeta.id}
+                            key={tarjeta.id || `${columna}-${indice}`}
                             className={`kanban-tarjeta${!soloLectura ? ' kanban-tarjeta-draggable' : ''}`}
                             draggable={!soloLectura}
                             onDragStart={(e) => onDragStart(e, tarjeta)}
@@ -273,7 +279,7 @@ export default function Kanban() {
                                   >
                                     <option value="">{t('kanban.seleccionaEstado')}</option>
                                     {COLUMNAS.filter((c) => c !== tarjeta.estado).map((c) => (
-                                      <option key={c} value={c}>{t(`kanban.${COLUMNA_UI[c].clave}`)}</option>
+                                      <option key={`${tarjeta.id || indice}-${c}`} value={c}>{t(`kanban.${COLUMNA_UI[c].clave}`)}</option>
                                     ))}
                                   </select>
                                   <button

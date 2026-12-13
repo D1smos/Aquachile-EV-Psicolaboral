@@ -172,6 +172,32 @@ describe('Kanban', () => {
     await waitFor(() => expect(mocks.moverTarjetaKanban).toHaveBeenCalledWith('cand-1', expect.objectContaining({ estado: 'Finalizada' })));
   });
 
+  test('no dispara PATCH al soltar en la misma columna y no envía evaluadorId inválido', async () => {
+    const sinAsignar = {
+      ...RESPUESTA,
+      tarjetas: [{ ...RESPUESTA.tarjetas[0], evaluador: 'Sin asignar', evaluadorEmail: null }],
+      columnas: { ...RESPUESTA.columnas, Pendiente: [{ ...RESPUESTA.columnas.Pendiente[0], evaluador: 'Sin asignar', evaluadorEmail: null }] },
+    };
+    mocks.obtenerKanban.mockResolvedValue(sinAsignar);
+    mocks.moverTarjetaKanban.mockResolvedValue({ ok: true, tarjeta: { id: 'cand-1', estado: 'En proceso' } });
+    renderKanban();
+    await screen.findByText('Ana Pérez');
+
+    const tarjeta = screen.getByTestId('tarjeta-cand-1');
+    const mismaColumna = screen.getByTestId('columna-Pendiente');
+    const dataTransfer = { data: {}, setData(k, v) { this.data[k] = v; }, getData(k) { return this.data[k]; }, effectAllowed: 'move' };
+    fireEvent.dragStart(tarjeta, { dataTransfer });
+    fireEvent.drop(mismaColumna, { dataTransfer });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mocks.moverTarjetaKanban).not.toHaveBeenCalled();
+
+    const user = userEvent.setup();
+    await user.selectOptions(within(tarjeta).getByLabelText('Mover a'), 'En proceso');
+    await user.click(within(tarjeta).getByRole('button', { name: 'Mover' }));
+    await waitFor(() => expect(mocks.moverTarjetaKanban).toHaveBeenCalledTimes(1));
+    expect(mocks.moverTarjetaKanban).toHaveBeenCalledWith('cand-1', { estado: 'En proceso' });
+  });
+
   test('maneja error de API sin crashear', async () => {
     mocks.obtenerKanban.mockRejectedValue({ message: 'No autorizado', codigo: 403 });
     renderKanban();
