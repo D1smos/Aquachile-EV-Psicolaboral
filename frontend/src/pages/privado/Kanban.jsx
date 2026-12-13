@@ -5,6 +5,11 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useIdioma } from '../../context/IdiomaContext.jsx';
 
 const COLUMNAS = ['Pendiente', 'En proceso', 'Finalizada'];
+const COLUMNA_UI = {
+  Pendiente: { clave: 'pendiente', icono: 'bi-clock-history', tono: 'pendiente' },
+  'En proceso': { clave: 'enProceso', icono: 'bi-arrow-repeat', tono: 'proceso' },
+  Finalizada: { clave: 'finalizada', icono: 'bi-check2-circle', tono: 'finalizada' },
+};
 
 function formatearFecha(valor) {
   if (!valor) return '—';
@@ -123,50 +128,56 @@ export default function Kanban() {
     if (tarjeta) await mover(tarjeta, estadoDestino);
   };
 
+  const totalTarjetas = datos.tarjetas.length;
+
   return (
     <div className="pagina-dashboard">
-      <header className="panel-cabecera">
+      <header className="cabecera-dashboard kanban-cabecera">
         <div>
           <p className="panel-eyebrow">{t('kanban.eyebrow')}</p>
-          <h1 className="panel-titulo">{t('kanban.titulo')}</h1>
-          <p className="panel-subtitulo">{t('kanban.bajada')}</p>
+          <h1>{t('kanban.titulo')}</h1>
+          <p>{t('kanban.bajada')}</p>
         </div>
-        <div className="panel-cabecera-acciones">
+        <div className="cabecera-dashboard-acciones kanban-cabecera-acciones">
           {soloLectura && (
-            <span className="badge text-bg-warning">
-              <i className="bi bi-eye-fill me-1" aria-hidden="true" />{t('jefatura.soloLectura')}
+            <span className="chip-rol kanban-chip-lectura">
+              <i className="bi bi-eye-fill" aria-hidden="true" />{t('jefatura.soloLectura')}
             </span>
           )}
+          <span className="kanban-total-pill">
+            <i className="bi bi-kanban" aria-hidden="true" />
+            {totalTarjetas}
+          </span>
         </div>
       </header>
 
-      <section className="panel-bloque" aria-labelledby="titulo-filtros-kanban">
-        <div className="panel-bloque-cabecera">
+      <section className="panel-filtros kanban-filtros" aria-labelledby="titulo-filtros-kanban">
+        <div className="panel-filtros-cabecera">
           <div>
             <p className="panel-eyebrow">{t('jefatura.filtrosEyebrow')}</p>
-            <h2 id="titulo-filtros-kanban" className="panel-bloque-titulo">{t('kanban.filtrosTitulo')}</h2>
+            <h2 id="titulo-filtros-kanban" className="kanban-seccion-titulo">{t('kanban.filtrosTitulo')}</h2>
           </div>
         </div>
         <form className="row g-3 align-items-end" onSubmit={aplicar}>
           <div className="col-12 col-md-5">
-            <label className="form-label" htmlFor="kanban-q">{t('kanban.buscar')}</label>
-            <input id="kanban-q" name="q" className="form-control" value={filtros.q} onChange={(e) => setFiltros((p) => ({ ...p, q: e.target.value }))} placeholder={t('kanban.buscarPlaceholder')} />
+            <label className="etiqueta-campo" htmlFor="kanban-q">{t('kanban.buscar')}</label>
+            <input id="kanban-q" name="q" className="control-campo" value={filtros.q} onChange={(e) => setFiltros((p) => ({ ...p, q: e.target.value }))} placeholder={t('kanban.buscarPlaceholder')} />
           </div>
           <div className="col-12 col-md-4">
-            <label className="form-label" htmlFor="kanban-evaluador">{t('jefatura.filtroEvaluador')}</label>
-            <select id="kanban-evaluador" name="evaluadorId" className="form-select" value={filtros.evaluadorId} onChange={(e) => setFiltros((p) => ({ ...p, evaluadorId: e.target.value }))}>
+            <label className="etiqueta-campo" htmlFor="kanban-evaluador">{t('jefatura.filtroEvaluador')}</label>
+            <select id="kanban-evaluador" name="evaluadorId" className="control-campo" value={filtros.evaluadorId} onChange={(e) => setFiltros((p) => ({ ...p, evaluadorId: e.target.value }))}>
               <option value="">{t('jefatura.todosEvaluadores')}</option>
               {evaluadores.map((correo) => <option key={correo} value={correo}>{correo}</option>)}
             </select>
           </div>
-          <div className="col-12 col-md-3 d-flex gap-2">
-            <button type="submit" className="btn btn-primary flex-fill">{t('jefatura.aplicar')}</button>
-            <button type="button" className="btn btn-outline-secondary flex-fill" onClick={limpiar}>{t('jefatura.limpiar')}</button>
+          <div className="col-12 col-md-3 d-flex gap-2 kanban-filtros-acciones">
+            <button type="submit" className="boton boton-primario boton-sm flex-fill">{t('jefatura.aplicar')}</button>
+            <button type="button" className="boton boton-secundario boton-sm flex-fill" onClick={limpiar}>{t('jefatura.limpiar')}</button>
           </div>
         </form>
       </section>
 
-      {aviso && <div className={`alert alert-${aviso.tipo}`} role="status">{aviso.texto}</div>}
+      {aviso && <div className={`alerta ${aviso.tipo === 'success' ? 'alerta-exito' : 'alerta-error'}`} role="status">{aviso.texto}</div>}
       {cargando && <Esqueleto texto={t('kanban.cargando')} />}
       {!cargando && error && (
         <div className="alerta alerta-error" role="alert">
@@ -176,83 +187,108 @@ export default function Kanban() {
       )}
 
       {!cargando && !error && (
-        <div className="row g-3" aria-label={t('kanban.tablero')}>
-          {COLUMNAS.map((columna) => {
-            const tarjetas = datos.columnas[columna] ?? [];
-            return (
-              <div className="col-12 col-lg-4" key={columna}>
+        <>
+          <div className="kanban-resumen" aria-label="Resumen tablero">
+            {COLUMNAS.map((columna) => {
+              const ui = COLUMNA_UI[columna];
+              return (
+                <div key={columna} className={`kanban-resumen-item kanban-resumen-item-${ui.tono}`}>
+                  <span className="kanban-resumen-punto" aria-hidden="true" />
+                  <span>{t(`kanban.${ui.clave}`)}</span>
+                  <strong>{(datos.columnas[columna] ?? []).length}</strong>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="kanban-tablero" aria-label={t('kanban.tablero')}>
+            {COLUMNAS.map((columna) => {
+              const tarjetas = datos.columnas[columna] ?? [];
+              const ui = COLUMNA_UI[columna];
+              return (
                 <section
-                  className="panel-bloque h-100"
+                  className={`kanban-columna kanban-columna-${ui.tono}`}
                   aria-labelledby={`kanban-col-${columna}`}
                   onDragOver={(e) => { if (!soloLectura) e.preventDefault(); }}
                   onDrop={(e) => onDrop(e, columna)}
                   data-testid={`columna-${columna}`}
                 >
-                  <div className="panel-bloque-cabecera">
-                    <div>
-                      <p className="panel-eyebrow">{t('kanban.columna')}</p>
-                      <h2 id={`kanban-col-${columna}`} className="panel-bloque-titulo">{t(`kanban.${columna === 'En proceso' ? 'enProceso' : columna.toLowerCase()}`)}</h2>
+                  <div className="kanban-columna-acento" aria-hidden="true" />
+                  <div className="kanban-columna-cabecera">
+                    <div className="kanban-columna-titulo-wrap">
+                      <span className="kanban-columna-icono" aria-hidden="true"><i className={`bi ${ui.icono}`} /></span>
+                      <div>
+                        <p className="panel-eyebrow">{t('kanban.columna')}</p>
+                        <h2 id={`kanban-col-${columna}`} className="kanban-columna-titulo">{t(`kanban.${ui.clave}`)}</h2>
+                      </div>
                     </div>
-                    <span className="badge text-bg-light">{tarjetas.length}</span>
+                    <span className="kanban-contador-pill">{tarjetas.length}</span>
                   </div>
 
-                  {tarjetas.length === 0 ? (
-                    <p className="text-muted mb-0">{t('kanban.sinTarjetas')}</p>
-                  ) : (
-                    <div className="d-flex flex-column gap-3">
-                      {tarjetas.map((tarjeta) => (
-                        <article
-                          key={tarjeta.id}
-                          className="card border-0 shadow-sm"
-                          draggable={!soloLectura}
-                          onDragStart={(e) => onDragStart(e, tarjeta)}
-                          data-testid={`tarjeta-${tarjeta.id}`}
-                        >
-                          <div className="card-body d-flex flex-column gap-2">
-                            <div className="d-flex justify-content-between gap-2">
-                              <div>
-                                <h3 className="h6 mb-1">{tarjeta.candidato}</h3>
-                                <p className="mb-0 text-muted small">{tarjeta.oferta || tarjeta.cargo || '—'}</p>
+                  <div className="kanban-columna-cuerpo">
+                    {tarjetas.length === 0 ? (
+                      <div className="kanban-vacio">
+                        <i className="bi bi-inbox" aria-hidden="true" />
+                        <p>{t('kanban.sinTarjetas')}</p>
+                      </div>
+                    ) : (
+                      <div className="kanban-lista">
+                        {tarjetas.map((tarjeta) => (
+                          <article
+                            key={tarjeta.id}
+                            className={`kanban-tarjeta${!soloLectura ? ' kanban-tarjeta-draggable' : ''}`}
+                            draggable={!soloLectura}
+                            onDragStart={(e) => onDragStart(e, tarjeta)}
+                            data-testid={`tarjeta-${tarjeta.id}`}
+                          >
+                            <div className="kanban-tarjeta-top">
+                              <div className="kanban-tarjeta-identidad">
+                                <h3 className="kanban-tarjeta-nombre">{tarjeta.candidato}</h3>
+                                <p className="kanban-tarjeta-cargo">{tarjeta.oferta || tarjeta.cargo || '—'}</p>
                               </div>
-                              <span className="badge text-bg-secondary align-self-start">{tarjeta.estadoProceso || tarjeta.estado}</span>
+                              <span className={`kanban-estado-pill kanban-estado-pill-${ui.tono}`}>{tarjeta.estadoProceso || tarjeta.estado}</span>
                             </div>
-                            <p className="mb-0 small"><strong>{t('kanban.folio')}:</strong> {tarjeta.folio || '—'}</p>
-                            <p className="mb-0 small"><strong>{t('kanban.responsable')}:</strong> {tarjeta.evaluador || tarjeta.evaluadorEmail || t('kanban.sinAsignar')}</p>
-                            <p className="mb-0 small text-muted"><strong>{t('kanban.actualizado')}:</strong> {formatearFecha(tarjeta.actualizadoEn)}</p>
-                            <div className="d-flex gap-2 flex-wrap">
-                              <Link className="btn btn-sm btn-outline-primary" to={`/candidatos/${encodeURIComponent(tarjeta.id)}/ficha`}>
-                                {t('kanban.verFicha')}
+
+                            <div className="kanban-tarjeta-meta">
+                              <p className="kanban-meta-item"><span className="kanban-meta-label">{t('kanban.folio')}</span><span className="kanban-meta-valor">{tarjeta.folio || '—'}</span></p>
+                              <p className="kanban-meta-item"><span className="kanban-meta-label">{t('kanban.responsable')}</span><span className="kanban-meta-valor">{tarjeta.evaluador || tarjeta.evaluadorEmail || t('kanban.sinAsignar')}</span></p>
+                              <p className="kanban-meta-item kanban-meta-item-full"><span className="kanban-meta-label">{t('kanban.actualizado')}</span><span className="kanban-meta-valor">{formatearFecha(tarjeta.actualizadoEn)}</span></p>
+                            </div>
+
+                            <div className="kanban-tarjeta-acciones">
+                              <Link className="boton boton-secundario boton-sm" to={`/candidatos/${encodeURIComponent(tarjeta.id)}/ficha`}>
+                                <i className="bi bi-person-vcard" aria-hidden="true" /> {t('kanban.verFicha')}
                               </Link>
                             </div>
 
                             {!soloLectura && (
-                              <div className="border-top pt-2 mt-1 d-grid gap-2">
-                                <label className="form-label small mb-0" htmlFor={`destino-${tarjeta.id}`}>{t('kanban.moverA')}</label>
-                                <div className="d-flex gap-2">
+                              <div className="kanban-mover">
+                                <label className="etiqueta-campo kanban-label-sm" htmlFor={`destino-${tarjeta.id}`}>{t('kanban.moverA')}</label>
+                                <div className="kanban-mover-fila">
                                   <select
                                     id={`destino-${tarjeta.id}`}
-                                    className="form-select form-select-sm"
+                                    className="control-campo kanban-control-sm"
                                     value={destinos[tarjeta.id] ?? ''}
                                     onChange={(e) => setDestinos((p) => ({ ...p, [tarjeta.id]: e.target.value }))}
                                   >
                                     <option value="">{t('kanban.seleccionaEstado')}</option>
                                     {COLUMNAS.filter((c) => c !== tarjeta.estado).map((c) => (
-                                      <option key={c} value={c}>{t(`kanban.${c === 'En proceso' ? 'enProceso' : c.toLowerCase()}`)}</option>
+                                      <option key={c} value={c}>{t(`kanban.${COLUMNA_UI[c].clave}`)}</option>
                                     ))}
                                   </select>
                                   <button
                                     type="button"
-                                    className="btn btn-sm btn-primary"
+                                    className="boton boton-primario boton-sm"
                                     disabled={!destinos[tarjeta.id] || moviendoId === tarjeta.id}
                                     onClick={() => mover(tarjeta, destinos[tarjeta.id])}
                                   >
                                     {moviendoId === tarjeta.id ? t('kanban.moviendo') : t('kanban.mover')}
                                   </button>
                                 </div>
-                                <label className="form-label small mb-0" htmlFor={`motivo-${tarjeta.id}`}>{t('kanban.motivo')}</label>
+                                <label className="etiqueta-campo kanban-label-sm" htmlFor={`motivo-${tarjeta.id}`}>{t('kanban.motivo')}</label>
                                 <input
                                   id={`motivo-${tarjeta.id}`}
-                                  className="form-control form-control-sm"
+                                  className="control-campo kanban-control-sm"
                                   value={motivos[tarjeta.id] ?? ''}
                                   onChange={(e) => setMotivos((p) => ({ ...p, [tarjeta.id]: e.target.value }))}
                                   placeholder={t('kanban.motivoPlaceholder')}
@@ -260,16 +296,16 @@ export default function Kanban() {
                                 />
                               </div>
                             )}
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  )}
+                          </article>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </section>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </>
       )}
     </div>
   );
