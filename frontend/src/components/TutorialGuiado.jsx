@@ -2,11 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useIdioma } from '../context/IdiomaContext.jsx';
-
-export const claveTutorial = (usuario) =>
-  `aquachile_tutorial_visto_${String(usuario?.email || usuario?.rol || 'usuario')
-    .toLowerCase()
-    .replace(/[^a-z0-9@._-]+/g, '_')}`;
+import { claveTutorial } from '../utils/tutorial.js';
 
 function pasosPorRol(rol, t) {
   const base = {

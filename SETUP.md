@@ -152,10 +152,16 @@ npm start
 
 Se crean en el primer arranque con los valores del `.env`:
 
-| Rol | Correo por defecto | Permisos |
-| --- | --- | --- |
-| Evaluador (`psicologo`) | `evaluador@aquachile.cl` | Ver, evaluar, usar el asistente IA y exportar |
-| Analista | `analista@aquachile.cl` | Ver y exportar; no puede evaluar (403) |
+| Rol | Correo por defecto | Contraseña demo | Permisos |
+| --- | --- | --- | --- |
+| Evaluador (`psicologo`) | `evaluador@aquachile.cl` | `AquaChile2026!` | Ver, evaluar, usar el asistente IA y exportar |
+| Analista | `analista@aquachile.cl` | `AquaChile2026!` | Ver y exportar; no puede evaluar (403) |
+| Jefatura | `jefatura@aquachile.cl` | `Jefatura2026!` | Solo lectura: jefatura, kanban y fichas (403 en mutaciones) |
+
+### Entra ID simulado
+`POST /api/auth/entra-id` permite login corporativo simulado con cuentas `@aquachile.cl` (sin contraseña): `analista@aquachile.cl`, `psicologo@aquachile.cl` y `jefatura@aquachile.cl`. Para habilitar la cuenta de jefatura configure `JEFATURA_PASSWORD` en `backend/.env`.
+
+Las credenciales demo son ficticias y solo para desarrollo; no se versionan en el repositorio.
 
 ## 8. Verificar el entorno
 
@@ -184,3 +190,10 @@ Revisa la versión de Node, los archivos `.env`, las variables obligatorias, las
 - Nunca subir `backend/.env` ni `frontend/.env`; ya están en `.gitignore`.
 - Las credenciales y la cadena de Supabase se comparten por un canal privado.
 - `JWT_SECRET` debe ser distinto en cada entorno.
+
+## 11. Limitaciones de servicios gratuitos
+
+- **Supabase Free**: el proyecto se pausa por inactividad (~7 días sin uso). La primera conexión tras reactivar puede demorar; para demos estables mantener actividad o usar SQLite local.
+- **Resend**: en sandbox o con dominio no verificado solo envía a destinatarios autorizados y con remitente de prueba. El backend registra el estado (`enviado`/`omitido`/`error`) y continúa el flujo.
+- **Google Calendar/Meet (OAuth en modo Testing)**: el token de actualización caduca a los 7 días y requiere reautorización; solo usuarios de prueba pueden autenticarse. Sin configuración opera en modo local.
+- **OpenRouter / modelos gratuitos**: cuotas y límites de tasa variables; ante saturación el análisis IA devuelve error controlado y queda sujeto a revisión humana.

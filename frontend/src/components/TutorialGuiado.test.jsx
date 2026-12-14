@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import TutorialGuiado, { claveTutorial } from './TutorialGuiado.jsx';
+import TutorialGuiado from './TutorialGuiado.jsx';
+import { claveTutorial } from '../utils/tutorial.js';
 
 const estadoAuth = vi.hoisted(() => ({ usuario: { nombre: 'Ana Analista', email: 'analista@aquachile.cl', rol: 'analista' } }));
 vi.mock('../context/AuthContext.jsx', () => ({ useAuth: () => ({ usuario: estadoAuth.usuario }) }));

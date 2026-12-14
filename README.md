@@ -100,14 +100,24 @@ Para la ejecución del proyecto en un entorno local se requiere:
 La guía completa de variables, base de datos, SMTP, modo producción y solución de problemas está en [`SETUP.md`](SETUP.md).
 
 ## Cuentas de Demostración
-Las cuentas se crean en el primer arranque con los valores definidos en `backend/.env`.
+Las cuentas se crean en el primer arranque con los valores definidos en `backend/.env`. Son **credenciales ficticias solo para demo/desarrollo**; en producción deben reemplazarse y no se versionan.
 
-| Rol | Correo | Permisos principales |
-|---|---|---|
-| Evaluador (`psicologo`) | `evaluador@aquachile.cl` | Crear, editar, evaluar, cambiar estado, eliminar y exportar |
-| Analista | `analista@aquachile.cl` | Ver, filtrar, descargar documentos y exportar; sin edición ni evaluación |
+| Rol | Correo | Contraseña demo | Permisos principales |
+|---|---|---|---|
+| Evaluador (`psicologo`) | `evaluador@aquachile.cl` | `AquaChile2026!` | Crear, editar, evaluar, cambiar estado, eliminar y exportar |
+| Analista | `analista@aquachile.cl` | `AquaChile2026!` | Ver, filtrar, descargar documentos y exportar; sin edición ni evaluación |
+| Jefatura | `jefatura@aquachile.cl` | `Jefatura2026!` | Solo lectura: KPIs, carga y tablero (403 en mutaciones) |
 
-Las contraseñas se configuran en `backend/.env` mediante `EVALUADOR_PASSWORD` y `ANALISTA_PASSWORD`. No se versionan en el repositorio.
+### Entra ID simulado
+El login corporativo simulado (`POST /api/auth/entra-id`) acepta cuentas `@aquachile.cl` sin contraseña: `analista@aquachile.cl`, `psicologo@aquachile.cl` (se resuelve al evaluador) y `jefatura@aquachile.cl`.
+
+Las contraseñas se configuran en `backend/.env` mediante `EVALUADOR_PASSWORD`, `ANALISTA_PASSWORD` y `JEFATURA_PASSWORD`. No se versionan en el repositorio.
+
+## Limitaciones de Servicios Gratuitos
+- **Supabase Free**: el proyecto puede pausarse por inactividad (~7 días sin uso); la primera conexión tras reactivarlo puede tardar. Para demo estable, mantener actividad o usar SQLite local.
+- **Resend**: en modo sandbox o con dominio no verificado solo permite enviar a destinatarios autorizados y con remitente de prueba; los envíos a terceros pueden rechazarse. El sistema registra el resultado (`enviado`/`omitido`/`error`) sin romper el flujo.
+- **Google Calendar/Meet (OAuth en modo Testing)**: el token de actualización caduca a los 7 días y exige reautorización; además solo usuarios de prueba pueden autenticarse. Sin configuración, opera en modo local sin eventos externos.
+- **OpenRouter / modelos gratuitos**: los modelos `:free` tienen cuotas y límites de tasa variables; ante saturación, el análisis IA responde con error controlado y siempre queda sujeto a revisión humana.
 
 ## Scripts Disponibles
 | Comando | Descripción |

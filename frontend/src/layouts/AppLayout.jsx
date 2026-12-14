@@ -3,8 +3,9 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar.jsx';
 import Footer from '../components/Footer.jsx';
 import Sidebar from '../components/Sidebar.jsx';
-import TutorialGuiado, { claveTutorial } from '../components/TutorialGuiado.jsx';
+import TutorialGuiado from '../components/TutorialGuiado.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { claveTutorial } from '../utils/tutorial.js';
 import { useIdioma } from '../context/IdiomaContext.jsx';
 import './AppLayout.css';
 
@@ -40,7 +41,7 @@ export default function AppLayout() {
     } catch {
       /* sin localStorage */
     }
-  }, [privada, usuario?.email, usuario?.rol]);
+  }, [privada, usuario]);
 
   useEffect(() => {
     setMenuAbierto(false);

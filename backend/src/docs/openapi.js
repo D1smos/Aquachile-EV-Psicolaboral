@@ -151,6 +151,16 @@ export const openapi = {
     '/candidatos/{id}/archivos': { parameters: paramsId, get: { tags: ['Candidatos'], summary: 'Listar archivos del candidato', security: secured, responses: { ...errors, 200: ok('Lista de archivos') } } },
     '/candidatos/{id}/archivos/{archivoId}': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }], get: { tags: ['Candidatos'], summary: 'Descargar archivo', security: secured, responses: { 200: { description: 'Archivo binario', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } }, 401: errors[401], 403: errors[403], 404: errors[404], 500: errors[500] } } },
     '/candidatos/{id}/archivos/{archivoId}/preview': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }], get: { tags: ['Candidatos'], summary: 'Previsualizar archivo', security: secured, responses: { 200: { description: 'Archivo para previsualización', content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } } }, 401: errors[401], 403: errors[403], 404: errors[404], 500: errors[500] } } },
+    '/archivos': { get: { tags: ['Candidatos'], summary: 'Listar archivos (búsqueda global)', security: secured, responses: { ...errors, 200: ok('Archivos filtrados y paginados') } } },
+    '/candidatos/{id}/archivos/{archivoId}/url': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }, { name: 'modo', in: 'query', schema: { type: 'string', enum: ['download', 'preview'] } }], get: { tags: ['Candidatos'], summary: 'Obtener URL firmada o de descarga del archivo', security: secured, responses: { ...errors, 200: ok('URL de acceso al archivo') } } },
+    '/candidatos/{id}/analisis': {
+      parameters: paramsId,
+      get: { tags: ['Evaluaciones e IA'], summary: 'Listar análisis IA del candidato', security: secured, responses: { ...errors, 200: ok('Análisis del candidato con historial') } },
+      post: { tags: ['Evaluaciones e IA'], summary: 'Generar análisis IA del candidato', security: secured, requestBody: body({ archivoId: { type: 'string' }, cargo: { type: 'string' }, forzar: { type: 'boolean' } }), responses: { ...errors, 200: ok('Análisis generado con revisión humana pendiente') } },
+    },
+    '/candidatos/{id}/documentos/{archivoId}/texto': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }], get: { tags: ['Candidatos'], summary: 'Obtener texto extraído del documento', security: secured, responses: { ...errors, 200: ok('Texto del documento') } } },
+    '/candidatos/{id}/documentos/{archivoId}/reprocesar': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }], post: { tags: ['Candidatos'], summary: 'Reprocesar texto del documento', security: secured, responses: { ...errors, 200: ok('Documento reprocesado') } } },
+    '/candidatos/{id}/documentos/{archivoId}': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }], delete: { tags: ['Candidatos'], summary: 'Eliminar documento', security: secured, responses: { ...errors, 200: ok('Documento eliminado'), 404: errors[404] } } },
     '/candidatos/{id}/documentos': {
       parameters: paramsId,
       post: {
@@ -171,7 +181,7 @@ export const openapi = {
         responses: { ...errors, 200: ok('CV, informe psicolaboral, notas de entrevista y antecedentes') },
       },
     },
-    '/analisis-ia': { patch: { tags: ['Evaluaciones e IA'], summary: 'Revisar análisis IA (global)', security: secured, requestBody: body({ estado: { type: 'string', enum: ['revisado', 'descartado'] } }, ['estado']), responses: { ...errors, 200: ok('Análisis actualizado') } } },
+    '/analisis-ia/{id}/revision': { parameters: paramsId, patch: { tags: ['Evaluaciones e IA'], summary: 'Revisar análisis IA (global)', security: secured, requestBody: body({ estado: { type: 'string', enum: ['revisado', 'descartado'] }, comentario: { type: 'string' } }, ['estado']), responses: { ...errors, 200: ok('Análisis actualizado') } } },
     '/integraciones/google/estado': { get: { tags: ['Auth'], summary: 'Estado de integración Google', security: secured, responses: { ...errors, 200: ok('Estado de integración') } } },
     '/integraciones/google/conectar': { get: { tags: ['Auth'], summary: 'Iniciar conexión Google OAuth', security: secured, responses: { ...errors, 200: ok('URL de autorización') } } },
     '/integraciones/google': { delete: { tags: ['Auth'], summary: 'Desconectar Google', security: secured, responses: { ...errors, 200: ok('Desconectado') } } },
