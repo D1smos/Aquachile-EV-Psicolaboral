@@ -1,7 +1,7 @@
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { unlink } from 'node:fs/promises';
-import { dbArchivos, dbCandidatos, dbHistorial } from '../config/baseDatos.js';
+import { dbArchivos, dbCandidatos, dbHistorial, dbOfertas } from '../config/baseDatos.js';
 import { entorno } from '../config/entorno.js';
 import { almacenamiento } from './almacenamiento/index.js';
 import { limpiarSubidos, prepararArchivo, procesarDocumento } from './documentos/documento.service.js';
@@ -21,6 +21,14 @@ const generarFolio = () => {
 export const crearPostulacion = async (datos, archivos, responsable = 'postulación pública') => {
   const rut = String(datos.rut).trim();
   const correo = String(datos.correo).trim().toLowerCase();
+  const ofertaIdRecibida = String(datos.ofertaId ?? datos.oferta_id ?? '').trim();
+  const ofertaId = ofertaIdRecibida || null;
+  const oferta = ofertaId ? await dbOfertas.obtener(ofertaId) : null;
+  if (ofertaId && (!oferta || oferta.estado !== 'publicada')) {
+    throw new ErrorHttp('La oferta seleccionada no está disponible para postular', 400, [
+      { campo: 'ofertaId', mensaje: 'Selecciona una oferta publicada vigente' },
+    ]);
+  }
   const porRut = await dbCandidatos.buscarPorRut(rut);
   if (porRut) {
     throw new ErrorHttp(MENSAJE_DUPLICADO, 409);
@@ -72,8 +80,9 @@ export const crearPostulacion = async (datos, archivos, responsable = 'postulaci
     rut: String(datos.rut).trim(),
     correo: String(datos.correo).trim().toLowerCase(),
     telefono: String(datos.telefono).trim(),
-    familiaCargo: String(datos.familiaCargo).trim(),
-    cargo: String(datos.cargo).trim(),
+    ofertaId,
+    familiaCargo: String(oferta?.familiaCargo ?? datos.familiaCargo).trim(),
+    cargo: String(oferta?.titulo ?? datos.cargo).trim(),
     formacion: String(datos.formacion).trim(),
     disponibilidad: String(datos.disponibilidad).trim(),
     aniosExperiencia: Number(datos.aniosExperiencia),

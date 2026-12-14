@@ -100,7 +100,7 @@ export const traducciones = {
         1: { titulo: 'Bienvenida y acceso corporativo', texto: 'Accedes con tu cuenta interna y rol analista. Desde aquí gestionas el proceso de selección de forma centralizada.' },
         2: { titulo: 'Gestión de ofertas', texto: 'Crea y edita ofertas con categoría, familia y modalidad. Al cerrarlas debes indicar motivo y fecha de cierre.' },
         3: { titulo: 'Kanban y trazabilidad', texto: 'Mueve candidatos en el tablero Kanban (Pendiente, En proceso, Finalizada) con responsable y motivo; los cambios quedan trazados.' },
-        4: { titulo: 'Carpeta privada y Panel Jefatura', texto: 'Revisa documentos tipificados por carpeta privada y consulta el Panel Jefatura para ver KPIs y carga por evaluador.' },
+        4: { titulo: 'Carpeta privada y documentos', texto: 'Revisa los documentos tipificados y los antecedentes disponibles en la carpeta privada del candidato.' },
       },
       evaluador: {
         1: { titulo: 'Bienvenida y flujo de evaluación', texto: 'Accedes con rol evaluador para revisar postulaciones, ejecutar evaluación y registrar resultados con criterio profesional.' },
@@ -1050,7 +1050,7 @@ export const traducciones = {
         1: { titulo: 'Welcome and corporate access', texto: 'Sign in with your internal analyst account. From here you manage the selection process centrally.' },
         2: { titulo: 'Job management', texto: 'Create and edit jobs with category, family, and mode. Closing a job requires a reason and closure date.' },
         3: { titulo: 'Kanban and traceability', texto: 'Move candidates across the Kanban board (Pending, In progress, Completed) with owner and reason; changes are tracked.' },
-        4: { titulo: 'Private folder and Management Panel', texto: 'Review typed documents in the private folder and use the Management Panel for KPIs and evaluator workload.' },
+        4: { titulo: 'Private folder and documents', texto: 'Review categorized documents and available records in the candidate’s private folder.' },
       },
       evaluador: {
         1: { titulo: 'Welcome and evaluation flow', texto: 'Sign in as evaluator to review applications, run evaluations, and record results with professional judgment.' },

@@ -131,6 +131,98 @@ describe('Kanban', () => {
     expect(screen.getAllByRole('link', { name: 'Ver ficha' })[0]).toHaveAttribute('href', '/candidatos/cand-1/ficha');
   });
 
+  test('la etiqueta de estado de cada tarjeta coincide con su columna Kanban', async () => {
+    mocks.obtenerKanban.mockResolvedValue(RESPUESTA);
+    renderKanban();
+    await screen.findByText('Ana Pérez');
+
+    expect(within(screen.getByTestId('tarjeta-cand-1')).getByText('Pendiente')).toBeInTheDocument();
+    expect(within(screen.getByTestId('tarjeta-cand-2')).getByText('En proceso')).toBeInTheDocument();
+  });
+
+  test('ignora estadoProceso y usa el estado de la columna cuando difieren', async () => {
+    const tarjetaFinalizada = {
+      ...RESPUESTA.tarjetas[0],
+      id: 'cand-3',
+      folio: 'AQ-2026-00000003',
+      candidato: 'Carla Finalizada',
+      estado: 'Finalizada',
+      estadoProceso: 'En Proceso',
+    };
+    mocks.obtenerKanban.mockResolvedValue({
+      ...RESPUESTA,
+      tarjetas: [tarjetaFinalizada],
+      columnas: { Pendiente: [], 'En proceso': [], Finalizada: [tarjetaFinalizada] },
+    });
+    renderKanban();
+    await screen.findByText('Carla Finalizada');
+
+    const tarjeta = screen.getByTestId('tarjeta-cand-3');
+    expect(within(screen.getByTestId('columna-Finalizada')).getByTestId('tarjeta-cand-3')).toBeInTheDocument();
+    expect(within(tarjeta).getByText('Finalizada')).toBeInTheDocument();
+    expect(tarjeta).toHaveAttribute('data-estado-kanban', 'Finalizada');
+    expect(tarjeta).toHaveAttribute('data-estado-proceso', 'En Proceso');
+    expect(within(tarjeta).queryByText('En Proceso')).not.toBeInTheDocument();
+  });
+
+  test('actualiza la etiqueta de estado al mover la tarjeta', async () => {
+    const user = userEvent.setup();
+    mocks.obtenerKanban.mockResolvedValue(RESPUESTA);
+    mocks.moverTarjetaKanban.mockResolvedValue({ ok: true, tarjeta: { id: 'cand-1', estado: 'En proceso' } });
+    renderKanban();
+    await screen.findByText('Ana Pérez');
+
+    await user.click(within(screen.getByTestId('tarjeta-cand-1')).getByRole('button', { name: 'Avanzar a En proceso' }));
+
+    expect(within(screen.getByTestId('columna-En proceso')).getByTestId('tarjeta-cand-1')).toBeInTheDocument();
+    expect(within(screen.getByTestId('tarjeta-cand-1')).getByText('En proceso')).toBeInTheDocument();
+  });
+
+  test('conserva el estado del proceso al reconciliar el movimiento con el backend', async () => {
+    const user = userEvent.setup();
+    mocks.obtenerKanban.mockResolvedValue(RESPUESTA);
+    mocks.moverTarjetaKanban.mockResolvedValue({
+      ok: true,
+      tarjeta: { id: 'cand-1', estado: 'En proceso', estadoProceso: 'En Proceso' },
+    });
+    renderKanban();
+    await screen.findByText('Ana Pérez');
+
+    const tarjeta = screen.getByTestId('tarjeta-cand-1');
+    expect(tarjeta).toHaveAttribute('data-estado-proceso', 'Pendiente');
+    await user.click(within(tarjeta).getByRole('button', { name: 'Avanzar a En proceso' }));
+
+    await waitFor(() => {
+      const movida = screen.getByTestId('tarjeta-cand-1');
+      expect(movida).toHaveAttribute('data-estado-kanban', 'En proceso');
+      expect(movida).toHaveAttribute('data-estado-proceso', 'En Proceso');
+      expect(within(movida).getByText('En proceso')).toBeInTheDocument();
+    });
+  });
+
+  test('mantiene separados el estado Kanban y el estado del proceso', async () => {
+    const user = userEvent.setup();
+    mocks.obtenerKanban.mockResolvedValue(RESPUESTA);
+    mocks.moverTarjetaKanban.mockResolvedValue({
+      ok: true,
+      tarjeta: { id: 'cand-1', estado: 'Finalizada', estadoProceso: 'Aprobado' },
+    });
+    renderKanban();
+    await screen.findByText('Ana Pérez');
+
+    const tarjeta = screen.getByTestId('tarjeta-cand-1');
+    await user.selectOptions(within(tarjeta).getByLabelText('Mover a'), 'Finalizada');
+    await user.click(within(tarjeta).getByRole('button', { name: 'Mover' }));
+
+    await waitFor(() => {
+      const movida = screen.getByTestId('tarjeta-cand-1');
+      expect(within(movida).getByText('Finalizada')).toBeInTheDocument();
+      expect(movida).toHaveAttribute('data-estado-kanban', 'Finalizada');
+      expect(movida).toHaveAttribute('data-estado-proceso', 'Aprobado');
+      expect(within(movida).queryByText('Aprobado')).not.toBeInTheDocument();
+    });
+  });
+
   test('mueve tarjeta por selector/botón con payload exacto y actualiza UI', async () => {
     const user = userEvent.setup();
     mocks.obtenerKanban.mockResolvedValue(RESPUESTA);

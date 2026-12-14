@@ -107,9 +107,9 @@ describe('Sidebar', () => {
     expect(screen.queryByText('Panel Jefatura')).not.toBeInTheDocument();
   });
 
-  test('muestra Panel Jefatura para analista', () => {
+  test('no muestra Panel Jefatura para analista', () => {
     renderSidebar({ usuario: { nombre: 'Ana Analista', rol: 'analista', email: 'analista@aquachile.cl' } });
-    expect(screen.getByText('Panel Jefatura')).toBeInTheDocument();
+    expect(screen.queryByText('Panel Jefatura')).not.toBeInTheDocument();
     expect(screen.getByText('Tablero Kanban')).toBeInTheDocument();
     expect(screen.getByText('Ofertas')).toBeInTheDocument();
   });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../services/api.js';
 import { useIdioma } from '../../context/IdiomaContext.jsx';
+import TarjetaMetrica from '../../components/TarjetaMetrica.jsx';
 
 const FILTROS_INICIALES = { evaluadorId: '', estado: '', desde: '', hasta: '' };
 
@@ -25,20 +26,6 @@ function ErrorCarga({ mensaje, onReintentar, textoReintentar }) {
         {textoReintentar}
       </button>
     </div>
-  );
-}
-
-function Kpi({ etiqueta, valor, icono, tono = 'primary' }) {
-  return (
-    <article className={`tarjeta-metrica tarjeta-metrica-${tono}`}>
-      <div className="tarjeta-metrica-icono" aria-hidden="true">
-        <i className={`bi ${icono}`} />
-      </div>
-      <div className="tarjeta-metrica-cuerpo">
-        <p className="tarjeta-metrica-valor">{valor ?? 0}</p>
-        <p className="tarjeta-metrica-etiqueta">{etiqueta}</p>
-      </div>
-    </article>
   );
 }
 
@@ -103,64 +90,66 @@ export default function JefaturaDashboard() {
 
   return (
     <div className="pagina-dashboard">
-      <header className="panel-cabecera">
+      <header className="cabecera-dashboard">
         <div>
           <p className="panel-eyebrow">{t('jefatura.eyebrow')}</p>
-          <h1 className="panel-titulo">{t('jefatura.titulo')}</h1>
-          <p className="panel-subtitulo">{t('jefatura.bajada')}</p>
+          <h1>{t('jefatura.titulo')}</h1>
+          <p>{t('jefatura.bajada')}</p>
         </div>
-        <div className="panel-cabecera-acciones">
-          <span className="badge text-bg-warning" aria-label={t('jefatura.soloLectura')}>
-            <i className="bi bi-eye-fill me-1" aria-hidden="true" />
+        <div className="cabecera-dashboard-acciones">
+          <span className="chip-rol" aria-label={t('jefatura.soloLectura')}>
+            <i className="bi bi-eye-fill" aria-hidden="true" />
             {t('jefatura.soloLectura')}
           </span>
         </div>
       </header>
 
-      <section className="panel-bloque" aria-labelledby="titulo-filtros-jefatura">
-        <div className="panel-bloque-cabecera">
+      <section className="panel-filtros" aria-labelledby="titulo-filtros-jefatura">
+        <div className="panel-filtros-cabecera">
           <div>
             <p className="panel-eyebrow">{t('jefatura.filtrosEyebrow')}</p>
             <h2 id="titulo-filtros-jefatura" className="panel-bloque-titulo">{t('jefatura.filtrosTitulo')}</h2>
           </div>
         </div>
 
-        <form className="row g-3 align-items-end" onSubmit={aplicar}>
-          <div className="col-12 col-md-6 col-xl-3">
-            <label className="form-label" htmlFor="evaluadorId">{t('jefatura.filtroEvaluador')}</label>
-            <select id="evaluadorId" name="evaluadorId" className="form-select" value={filtros.evaluadorId} onChange={modificar}>
-              <option value="">{t('jefatura.todosEvaluadores')}</option>
-              {evaluadores.map((correo) => (
-                <option key={correo} value={correo}>{correo}</option>
-              ))}
-            </select>
+        <form onSubmit={aplicar}>
+          <div className="filtros-grid">
+            <div>
+              <label className="etiqueta-campo" htmlFor="evaluadorId">{t('jefatura.filtroEvaluador')}</label>
+              <select id="evaluadorId" name="evaluadorId" className="control-campo" value={filtros.evaluadorId} onChange={modificar}>
+                <option value="">{t('jefatura.todosEvaluadores')}</option>
+                {evaluadores.map((correo) => (
+                  <option key={correo} value={correo}>{correo}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="etiqueta-campo" htmlFor="estado">{t('jefatura.filtroEstado')}</label>
+              <select id="estado" name="estado" className="control-campo" value={filtros.estado} onChange={modificar}>
+                <option value="">{t('jefatura.todosEstados')}</option>
+                {ESTADOS_PROCESO.map((estado) => (
+                  <option key={estado} value={estado}>{estado}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="etiqueta-campo" htmlFor="desde">{t('jefatura.desde')}</label>
+              <input id="desde" name="desde" type="date" className="control-campo" value={filtros.desde} onChange={modificar} />
+            </div>
+
+            <div>
+              <label className="etiqueta-campo" htmlFor="hasta">{t('jefatura.hasta')}</label>
+              <input id="hasta" name="hasta" type="date" className="control-campo" value={filtros.hasta} onChange={modificar} />
+            </div>
           </div>
 
-          <div className="col-12 col-md-6 col-xl-3">
-            <label className="form-label" htmlFor="estado">{t('jefatura.filtroEstado')}</label>
-            <select id="estado" name="estado" className="form-select" value={filtros.estado} onChange={modificar}>
-              <option value="">{t('jefatura.todosEstados')}</option>
-              {ESTADOS_PROCESO.map((estado) => (
-                <option key={estado} value={estado}>{estado}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="col-12 col-md-6 col-xl-2">
-            <label className="form-label" htmlFor="desde">{t('jefatura.desde')}</label>
-            <input id="desde" name="desde" type="date" className="form-control" value={filtros.desde} onChange={modificar} />
-          </div>
-
-          <div className="col-12 col-md-6 col-xl-2">
-            <label className="form-label" htmlFor="hasta">{t('jefatura.hasta')}</label>
-            <input id="hasta" name="hasta" type="date" className="form-control" value={filtros.hasta} onChange={modificar} />
-          </div>
-
-          <div className="col-12 col-xl-2 d-flex gap-2">
-            <button type="submit" className="btn btn-primary flex-fill">
-              <i className="bi bi-funnel me-1" aria-hidden="true" />{t('jefatura.aplicar')}
+          <div className="filtros-acciones">
+            <button type="submit" className="boton boton-primario">
+              <i className="bi bi-funnel" aria-hidden="true" />{t('jefatura.aplicar')}
             </button>
-            <button type="button" className="btn btn-outline-secondary flex-fill" onClick={limpiar}>
+            <button type="button" className="boton boton-secundario" onClick={limpiar}>
               {t('jefatura.limpiar')}
             </button>
           </div>
@@ -179,40 +168,52 @@ export default function JefaturaDashboard() {
 
       {!cargando && !error && (
         <>
-          <section className="panel-bloque" aria-labelledby="titulo-kpis-jefatura">
-            <div className="panel-bloque-cabecera">
+          <section className="panel-tabla" aria-labelledby="titulo-kpis-jefatura">
+            <div className="panel-tabla-cabecera">
               <div>
                 <p className="panel-eyebrow">{t('jefatura.kpisEyebrow')}</p>
-                <h2 id="titulo-kpis-jefatura" className="panel-bloque-titulo">{t('jefatura.kpisTitulo')}</h2>
+                <h2 id="titulo-kpis-jefatura">{t('jefatura.kpisTitulo')}</h2>
               </div>
               {resumen?.generadoEn && (
-                <p className="text-muted small mb-0">{t('jefatura.actualizado')}: {formatearFecha(resumen.generadoEn)}</p>
+                <span>{t('jefatura.actualizado')}: {formatearFecha(resumen.generadoEn)}</span>
               )}
             </div>
 
-            <div className="tarjetas-metricas">
-              <Kpi etiqueta={t('jefatura.kpiPostulaciones')} valor={totales.postulaciones} icono="bi-people-fill" tono="primary" />
-              <Kpi etiqueta={t('jefatura.kpiPendientes')} valor={totales.solicitudesPendientes} icono="bi-inbox-fill" tono="warning" />
-              <Kpi etiqueta={t('jefatura.kpiEntrevistas')} valor={totales.entrevistasAgendadas} icono="bi-calendar2-check-fill" tono="info" />
-              <Kpi etiqueta={t('jefatura.kpiEnCurso')} valor={totales.procesosEnCurso} icono="bi-hourglass-split" tono="secondary" />
-              <Kpi etiqueta={t('jefatura.kpiFinalizadas')} valor={totales.evaluacionesFinalizadas} icono="bi-check-circle-fill" tono="success" />
-              <Kpi etiqueta={t('jefatura.kpiAtrasados')} valor={totales.casosAtrasados} icono="bi-exclamation-triangle-fill" tono="danger" />
+            <div className="rejilla-kpi row g-3">
+              <div className="col-6 col-md-4 col-xl-2">
+                <TarjetaMetrica titulo={t('jefatura.kpiPostulaciones')} valor={totales.postulaciones} icono="bi-people-fill" tono="azul" />
+              </div>
+              <div className="col-6 col-md-4 col-xl-2">
+                <TarjetaMetrica titulo={t('jefatura.kpiPendientes')} valor={totales.solicitudesPendientes} icono="bi-inbox-fill" tono="naranja" />
+              </div>
+              <div className="col-6 col-md-4 col-xl-2">
+                <TarjetaMetrica titulo={t('jefatura.kpiEntrevistas')} valor={totales.entrevistasAgendadas} icono="bi-calendar2-check-fill" tono="cian" />
+              </div>
+              <div className="col-6 col-md-4 col-xl-2">
+                <TarjetaMetrica titulo={t('jefatura.kpiEnCurso')} valor={totales.procesosEnCurso} icono="bi-hourglass-split" tono="azul" />
+              </div>
+              <div className="col-6 col-md-4 col-xl-2">
+                <TarjetaMetrica titulo={t('jefatura.kpiFinalizadas')} valor={totales.evaluacionesFinalizadas} icono="bi-check-circle-fill" tono="verde" />
+              </div>
+              <div className="col-6 col-md-4 col-xl-2">
+                <TarjetaMetrica titulo={t('jefatura.kpiAtrasados')} valor={totales.casosAtrasados} icono="bi-exclamation-triangle-fill" tono="rojo" />
+              </div>
             </div>
           </section>
 
-          <section className="panel-bloque" aria-labelledby="titulo-carga-jefatura">
-            <div className="panel-bloque-cabecera">
+          <section className="panel-tabla" aria-labelledby="titulo-carga-jefatura">
+            <div className="panel-tabla-cabecera">
               <div>
                 <p className="panel-eyebrow">{t('jefatura.cargaEyebrow')}</p>
-                <h2 id="titulo-carga-jefatura" className="panel-bloque-titulo">{t('jefatura.cargaTitulo')}</h2>
+                <h2 id="titulo-carga-jefatura">{t('jefatura.cargaTitulo')}</h2>
               </div>
             </div>
 
             {carga.length === 0 ? (
               <p className="text-muted mb-0">{t('jefatura.sinCarga')}</p>
             ) : (
-              <div className="table-responsive">
-                <table className="table align-middle">
+              <div className="tabla-jefatura-scroll">
+                <table className="tabla-jefatura">
                   <thead>
                     <tr>
                       <th scope="col">{t('jefatura.colEvaluador')}</th>
@@ -248,20 +249,20 @@ export default function JefaturaDashboard() {
             )}
           </section>
 
-          <section className="panel-bloque" aria-labelledby="titulo-atrasos-jefatura">
-            <div className="panel-bloque-cabecera">
+          <section className="panel-tabla" aria-labelledby="titulo-atrasos-jefatura">
+            <div className="panel-tabla-cabecera">
               <div>
                 <p className="panel-eyebrow">{t('jefatura.atrasosEyebrow')}</p>
-                <h2 id="titulo-atrasos-jefatura" className="panel-bloque-titulo">{t('jefatura.atrasosTitulo')}</h2>
+                <h2 id="titulo-atrasos-jefatura">{t('jefatura.atrasosTitulo')}</h2>
               </div>
-              <span className="badge text-bg-light">{atrasados.length}</span>
+              <div className="filtros-total">{atrasados.length}</div>
             </div>
 
             {atrasados.length === 0 ? (
               <p className="text-muted mb-0">{t('jefatura.sinAtrasos')}</p>
             ) : (
-              <div className="table-responsive">
-                <table className="table align-middle">
+              <div className="tabla-jefatura-scroll">
+                <table className="tabla-jefatura">
                   <thead>
                     <tr>
                       <th scope="col">{t('jefatura.colFolio')}</th>

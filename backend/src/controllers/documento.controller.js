@@ -86,6 +86,7 @@ export const carpeta = envolver(async (req, res) => {
       nombre: candidato.nombre,
       folio: candidato.folio,
       cargo: candidato.cargo,
+      ofertaId: candidato.ofertaId ?? null,
     },
     carpeta: {
       nombre: candidato.nombre,

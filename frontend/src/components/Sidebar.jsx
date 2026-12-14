@@ -32,7 +32,7 @@ export default function Sidebar({ abierto = false, onCerrar, onAbrirTutorial }) 
   const rol = traducirRol(usuario?.rol);
   const esAnalista = usuario?.rol === 'analista';
   const esJefatura = usuario?.rol === 'jefatura';
-  const puedeVerJefatura = usuario?.rol === 'jefatura' || usuario?.rol === 'analista';
+  const puedeVerJefatura = esJefatura;
   const enDashboard = pathname.startsWith('/dashboard');
   const seccionActiva = pathname.startsWith('/candidatos/')
     ? 'candidatos'

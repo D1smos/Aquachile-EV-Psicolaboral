@@ -36,7 +36,7 @@ export default function App() {
         <Route
           path="/jefatura"
           element={
-            <RutaProtegida rolesPermitidos={['jefatura', 'analista']}>
+            <RutaProtegida rolesPermitidos={['jefatura']}>
               <JefaturaDashboard />
             </RutaProtegida>
           }

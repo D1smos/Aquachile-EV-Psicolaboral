@@ -39,7 +39,7 @@ export const openapi = {
     '/auth/perfil': { get: { tags: ['Auth'], summary: 'Obtener perfil autenticado', security: secured, responses: { ...errors, 200: ok('Perfil del usuario') } } },
     '/jefatura/resumen': {
       get: {
-        tags: ['Jefatura'], summary: 'Resumen de métricas y casos atrasados (jefatura y analista)', security: secured,
+        tags: ['Jefatura'], summary: 'Resumen de métricas y casos atrasados (exclusivo de jefatura)', description: 'Solo el rol jefatura puede consultar este módulo. Analista, psicólogo y usuarios no autenticados reciben 403 o 401, respectivamente. Todas las operaciones del módulo son de solo lectura.', security: secured,
         parameters: [
           { name: 'evaluadorId', in: 'query', schema: { type: 'string', example: 'evaluador@aquachile.cl' } },
           { name: 'estado', in: 'query', schema: { type: 'string', example: 'En Proceso' } },
@@ -82,15 +82,32 @@ export const openapi = {
     '/ofertas': {
       get: { tags: ['Ofertas'], summary: 'Listar ofertas (privado)', security: secured, responses: { ...errors, 200: ok('Lista de ofertas') } },
       post: {
-        tags: ['Ofertas'], summary: 'Crear oferta (privado)', description: 'Requiere rol evaluador; estado inicial borrador.', security: secured,
+        tags: ['Ofertas'], summary: 'Crear oferta (privado)', description: 'Requiere rol analista; estado inicial borrador.', security: secured,
         requestBody: body({ titulo: { type: 'string', example: 'Operador de Planta' }, descripcion: { type: 'string', example: 'Operación segura de línea de proceso.' }, ubicacion: { type: 'string', example: 'Puerto Montt' }, familiaCargo: { type: 'string', example: 'Operaciones' }, categoria: { type: 'string', example: 'Operaciones' }, modalidad: { type: 'string', example: 'Presencial' }, fechaPublicacion: { type: 'string', format: 'date', example: '2026-11-23' }, cupos: { type: 'integer', example: 2 }, funciones: { type: 'string', example: 'Operar y monitorear la línea.' }, requisitos: { type: 'string', example: 'Experiencia en planta.' }, beneficios: { type: 'string', example: 'Capacitación.' }, sueldo: { type: 'string', example: 'A convenir' }, estado: { type: 'string', enum: ['borrador', 'publicada', 'cerrada'], example: 'publicada' } }, ['titulo', 'descripcion', 'ubicacion', 'categoria', 'modalidad']),
         responses: { ...errors, 201: ok('Oferta creada') },
       },
     },
     '/ofertas/{id}': {
       parameters: paramsId,
-      put: { ...path('Ofertas', 'Actualizar oferta (evaluador)', 'put'), security: secured, requestBody: body({ titulo: { type: 'string' }, descripcion: { type: 'string' }, ubicacion: { type: 'string' }, categoria: { type: 'string' }, modalidad: { type: 'string' }, fechaPublicacion: { type: 'string', format: 'date' }, cupos: { type: 'integer' }, funciones: { type: 'string' }, requisitos: { type: 'string' }, beneficios: { type: 'string' }, sueldo: { type: 'string' }, estado: { type: 'string', enum: ['borrador', 'publicada', 'cerrada'] } }) },
-      delete: { ...path('Ofertas', 'Eliminar oferta (evaluador)', 'delete'), security: secured },
+      put: {
+        ...path('Ofertas', 'Actualizar oferta (analista)', 'put').put,
+        security: secured,
+        requestBody: body({
+          titulo: { type: 'string' },
+          descripcion: { type: 'string' },
+          ubicacion: { type: 'string' },
+          categoria: { type: 'string' },
+          modalidad: { type: 'string' },
+          fechaPublicacion: { type: 'string', format: 'date' },
+          cupos: { type: 'integer' },
+          funciones: { type: 'string' },
+          requisitos: { type: 'string' },
+          beneficios: { type: 'string' },
+          sueldo: { type: 'string' },
+          estado: { type: 'string', enum: ['borrador', 'publicada', 'cerrada'] },
+        }),
+      },
+      delete: { ...path('Ofertas', 'Eliminar oferta (analista)', 'delete').delete, security: secured },
     },
     '/ofertas/{id}/estado': {
       parameters: paramsId,
@@ -109,7 +126,7 @@ export const openapi = {
       post: {
         tags: ['Postulaciones'], summary: 'Enviar postulación pública',
         requestBody: multipart({
-          oferta_id: { type: 'string', example: 'oferta-demo-operador' }, nombre: { type: 'string', example: 'Ana Pérez' }, rut: { type: 'string', example: '12.345.678-5' }, correo: { type: 'string', format: 'email', example: 'ana@example.com' }, telefono: { type: 'string', example: '912345678' }, familiaCargo: { type: 'string', example: 'Técnico B/C' }, cargo: { type: 'string', example: 'Monitor Producción' }, formacion: { type: 'string', example: 'Técnico' }, disponibilidad: { type: 'string', example: 'Inmediata' }, aniosExperiencia: { type: 'integer', example: 4 }, motivacion: { type: 'string', example: 'Busco desarrollarme en producción.' }, aceptaPrivacidad: { type: 'boolean', example: true }, cv: { type: 'string', format: 'binary', description: 'PDF, DOC o DOCX' }, antecedentes: { type: 'array', items: { type: 'string', format: 'binary' }, description: 'Hasta 4 archivos PDF, DOC, DOCX o XLSX' },
+          ofertaId: { type: 'string', description: 'ID de la oferta publicada seleccionada; se persiste junto al candidato y la carpeta', example: 'oferta-demo-operador' }, nombre: { type: 'string', example: 'Ana Pérez' }, rut: { type: 'string', example: '12.345.678-5' }, correo: { type: 'string', format: 'email', example: 'ana@example.com' }, telefono: { type: 'string', example: '912345678' }, familiaCargo: { type: 'string', example: 'Técnico B/C' }, cargo: { type: 'string', example: 'Monitor Producción' }, formacion: { type: 'string', example: 'Técnico' }, disponibilidad: { type: 'string', example: 'Inmediata' }, aniosExperiencia: { type: 'integer', example: 4 }, motivacion: { type: 'string', example: 'Busco desarrollarme en producción.' }, aceptaPrivacidad: { type: 'boolean', example: true }, cv: { type: 'string', format: 'binary', description: 'PDF, DOC o DOCX' }, antecedentes: { type: 'array', items: { type: 'string', format: 'binary' }, description: 'Hasta 4 archivos PDF, DOC, DOCX o XLSX' },
         }, ['nombre', 'rut', 'correo', 'telefono', 'familiaCargo', 'cargo', 'formacion', 'disponibilidad', 'aniosExperiencia', 'motivacion', 'aceptaPrivacidad', 'cv']),
         responses: { ...errors, 201: ok('Postulación registrada') },
       },
@@ -129,6 +146,7 @@ export const openapi = {
       put: { tags: ['Candidatos'], summary: 'Actualizar candidato (evaluador)', security: secured, requestBody: body({ nombre: { type: 'string', example: 'Ana Pérez' }, cargo: { type: 'string', example: 'Monitor Producción' } }), responses: { ...errors, 200: ok('Candidato actualizado') } },
       delete: { tags: ['Candidatos'], summary: 'Eliminar candidato (evaluador)', security: secured, responses: { ...errors, 200: ok('Candidato eliminado') } },
     },
+    '/candidatos/{id}/ficha': { parameters: paramsId, get: { tags: ['Candidatos'], summary: 'Obtener ficha e historial del candidato', security: secured, responses: { ...errors, 200: ok('Ficha e historial del candidato') } } },
     '/candidatos/{id}/cv': { get: { tags: ['Candidatos'], summary: 'Descargar CV del candidato', security: secured, responses: { 200: { description: 'Archivo CV', content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } }, 'application/msword': { schema: { type: 'string', format: 'binary' } }, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': { schema: { type: 'string', format: 'binary' } } } }, 401: errors[401], 403: errors[403], 404: error('Candidato o CV no encontrado'), 500: errors[500] } } },
     '/candidatos/{id}/estado': { parameters: paramsId, patch: { tags: ['Candidatos'], summary: 'Actualizar estado de proceso', security: secured, requestBody: body({ estado: { type: 'string', example: 'En Proceso' }, motivo: { type: 'string', example: 'Revisión curricular' } }, ['estado']), responses: { ...errors, 200: ok('Estado actualizado') } } },
     '/candidatos/{id}/evaluacion': { parameters: paramsId, post: { tags: ['Evaluaciones e IA'], summary: 'Registrar evaluación psicolaboral', security: secured, requestBody: body({ respuestas: { type: 'object', example: { comunicacion: 4, trabajoEquipo: 5 } }, observaciones: { type: 'string', example: 'Buena colaboración en ejemplos conductuales.' }, estado: { type: 'string', example: 'En Proceso' } }, ['respuestas']), responses: { ...errors, 200: ok('Evaluación registrada') } } },
@@ -148,7 +166,6 @@ export const openapi = {
       delete: { tags: ['Candidatos'], summary: 'Eliminar entrevista', security: secured, responses: { ...errors, 200: ok('Entrevista eliminada'), 404: errors[404] } },
     },
     '/entrevistas/{id}/sincronizar': { parameters: paramsId, post: { tags: ['Candidatos'], summary: 'Sincronizar entrevista con Google Calendar', security: secured, responses: { ...errors, 200: ok('Sincronización ejecutada') } } },
-    '/candidatos/{id}/archivos': { parameters: paramsId, get: { tags: ['Candidatos'], summary: 'Listar archivos del candidato', security: secured, responses: { ...errors, 200: ok('Lista de archivos') } } },
     '/candidatos/{id}/archivos/{archivoId}': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }], get: { tags: ['Candidatos'], summary: 'Descargar archivo', security: secured, responses: { 200: { description: 'Archivo binario', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } }, 401: errors[401], 403: errors[403], 404: errors[404], 500: errors[500] } } },
     '/candidatos/{id}/archivos/{archivoId}/preview': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }], get: { tags: ['Candidatos'], summary: 'Previsualizar archivo', security: secured, responses: { 200: { description: 'Archivo para previsualización', content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } } }, 401: errors[401], 403: errors[403], 404: errors[404], 500: errors[500] } } },
     '/archivos': { get: { tags: ['Candidatos'], summary: 'Listar archivos (búsqueda global)', security: secured, responses: { ...errors, 200: ok('Archivos filtrados y paginados') } } },
@@ -158,6 +175,13 @@ export const openapi = {
       get: { tags: ['Evaluaciones e IA'], summary: 'Listar análisis IA del candidato', security: secured, responses: { ...errors, 200: ok('Análisis del candidato con historial') } },
       post: { tags: ['Evaluaciones e IA'], summary: 'Generar análisis IA del candidato', security: secured, requestBody: body({ archivoId: { type: 'string' }, cargo: { type: 'string' }, forzar: { type: 'boolean' } }), responses: { ...errors, 200: ok('Análisis generado con revisión humana pendiente') } },
     },
+    '/candidatos/{id}/analisis/{analisisId}/revision': { parameters: [...paramsId, { name: 'analisisId', in: 'path', required: true, schema: { type: 'string' } }], patch: { tags: ['Evaluaciones e IA'], summary: 'Registrar revisión humana del análisis del candidato', security: secured, requestBody: body({ estado: { type: 'string', enum: ['revisado', 'descartado'] }, comentario: { type: 'string' } }, ['estado']), responses: { ...errors, 200: ok('Análisis revisado') } } },
+    '/candidatos/{id}/analisis-ia': {
+      parameters: paramsId,
+      get: { tags: ['Evaluaciones e IA'], summary: 'Listar análisis IA del candidato (ruta alternativa)', security: secured, responses: { ...errors, 200: ok('Análisis del candidato con historial') } },
+      post: { tags: ['Evaluaciones e IA'], summary: 'Generar análisis IA del candidato (ruta alternativa)', security: secured, requestBody: body({ archivoId: { type: 'string' }, cargo: { type: 'string' }, forzar: { type: 'boolean' } }), responses: { ...errors, 200: ok('Análisis generado con revisión humana pendiente') } },
+    },
+    '/candidatos/{id}/analisis-ia/{analisisId}/revision': { parameters: [...paramsId, { name: 'analisisId', in: 'path', required: true, schema: { type: 'string' } }], patch: { tags: ['Evaluaciones e IA'], summary: 'Registrar revisión humana del análisis (ruta alternativa)', security: secured, requestBody: body({ estado: { type: 'string', enum: ['revisado', 'descartado'] }, comentario: { type: 'string' } }, ['estado']), responses: { ...errors, 200: ok('Análisis revisado') } } },
     '/candidatos/{id}/documentos/{archivoId}/texto': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }], get: { tags: ['Candidatos'], summary: 'Obtener texto extraído del documento', security: secured, responses: { ...errors, 200: ok('Texto del documento') } } },
     '/candidatos/{id}/documentos/{archivoId}/reprocesar': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }], post: { tags: ['Candidatos'], summary: 'Reprocesar texto del documento', security: secured, responses: { ...errors, 200: ok('Documento reprocesado') } } },
     '/candidatos/{id}/documentos/{archivoId}': { parameters: [...paramsId, { name: 'archivoId', in: 'path', required: true, schema: { type: 'string' } }], delete: { tags: ['Candidatos'], summary: 'Eliminar documento', security: secured, responses: { ...errors, 200: ok('Documento eliminado'), 404: errors[404] } } },
@@ -182,6 +206,7 @@ export const openapi = {
       },
     },
     '/analisis-ia/{id}/revision': { parameters: paramsId, patch: { tags: ['Evaluaciones e IA'], summary: 'Revisar análisis IA (global)', security: secured, requestBody: body({ estado: { type: 'string', enum: ['revisado', 'descartado'] }, comentario: { type: 'string' } }, ['estado']), responses: { ...errors, 200: ok('Análisis actualizado') } } },
+    '/integraciones/google/callback': { get: { tags: ['Auth'], summary: 'Callback público de Google OAuth', parameters: [{ name: 'code', in: 'query', schema: { type: 'string' } }, { name: 'state', in: 'query', schema: { type: 'string' } }, { name: 'error', in: 'query', schema: { type: 'string' } }], responses: { 302: { description: 'Redirige al frontend con el resultado de autorización' }, 400: errors[400], 500: errors[500] } } },
     '/integraciones/google/estado': { get: { tags: ['Auth'], summary: 'Estado de integración Google', security: secured, responses: { ...errors, 200: ok('Estado de integración') } } },
     '/integraciones/google/conectar': { get: { tags: ['Auth'], summary: 'Iniciar conexión Google OAuth', security: secured, responses: { ...errors, 200: ok('URL de autorización') } } },
     '/integraciones/google': { delete: { tags: ['Auth'], summary: 'Desconectar Google', security: secured, responses: { ...errors, 200: ok('Desconectado') } } },

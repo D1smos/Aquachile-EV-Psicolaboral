@@ -62,7 +62,7 @@ describe('JefaturaDashboard', () => {
 
   test('renderiza KPIs, carga por evaluador y casos atrasados', async () => {
     mocks.resumenJefatura.mockResolvedValue(RESUMEN);
-    renderPagina();
+    const { container } = renderPagina();
 
     expect(await screen.findByText('Panel de Jefatura')).toBeInTheDocument();
     expect(screen.getByText('Modo Solo Lectura — Sin permisos de modificación')).toBeInTheDocument();
@@ -74,12 +74,41 @@ describe('JefaturaDashboard', () => {
     expect(screen.getByText('Evaluaciones finalizadas')).toBeInTheDocument();
     expect(screen.getAllByText('Alertas / retrasos').length).toBeGreaterThan(0);
 
+    expect(container.querySelectorAll('.tarjeta-kpi')).toHaveLength(6);
+    expect(container.querySelector('.rejilla-kpi')).toBeInTheDocument();
+    expect(container.querySelector('.panel-filtros')).toBeInTheDocument();
+    expect(container.querySelector('.filtros-grid')).toBeInTheDocument();
+    expect(container.querySelector('.filtros-acciones')).toBeInTheDocument();
+    expect(container.querySelectorAll('.tabla-jefatura')).toHaveLength(2);
+    expect(container.querySelectorAll('.tabla-jefatura-scroll')).toHaveLength(2);
+
     expect(screen.getAllByText('evaluador@aquachile.cl').length).toBeGreaterThan(0);
     expect(screen.getAllByText('psicologo@aquachile.cl').length).toBeGreaterThan(0);
     expect(screen.getByText('AQ-2026-00000001')).toBeInTheDocument();
     expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
     expect(screen.getByText('Monitor Producción')).toBeInTheDocument();
     expect(screen.getByText('13')).toBeInTheDocument();
+  });
+
+  test('presenta los seis indicadores como tarjetas métricas con icono y valor', async () => {
+    mocks.resumenJefatura.mockResolvedValue(RESUMEN);
+    const { container } = renderPagina();
+    await screen.findByText('Panel de Jefatura');
+
+    const tarjetas = [...container.querySelectorAll('.tarjeta-kpi')];
+    expect(tarjetas).toHaveLength(6);
+    expect(tarjetas.map((tarjeta) => tarjeta.querySelector('.kpi-valor')?.textContent)).toEqual([
+      '42', '10', '8', '15', '17', '3',
+    ]);
+    expect(tarjetas.map((tarjeta) => tarjeta.querySelector('.kpi-titulo')?.textContent)).toEqual([
+      'Postulaciones totales',
+      'Solicitudes pendientes',
+      'Entrevistas agendadas',
+      'Evaluaciones en proceso',
+      'Evaluaciones finalizadas',
+      'Alertas / retrasos',
+    ]);
+    expect(tarjetas.every((tarjeta) => tarjeta.querySelector('.kpi-icono i'))).toBe(true);
   });
 
   test('aplica y limpia filtros llamando resumenJefatura con query params esperados', async () => {

@@ -14,6 +14,7 @@ const COLUMNAS_CANDIDATO = [
   'rut',
   'correo',
   'telefono',
+  'ofertaId',
   'familiaCargo',
   'cargo',
   'formacion',
@@ -54,6 +55,7 @@ const ESQUEMA = `
     rut TEXT NOT NULL,
     correo TEXT NOT NULL,
     telefono TEXT NOT NULL,
+    ofertaId TEXT,
     familiaCargo TEXT NOT NULL,
     cargo TEXT NOT NULL,
     formacion TEXT NOT NULL,
@@ -221,6 +223,10 @@ const obtenerBd = () => {
     if (!columnas.includes('fechaConsentimiento')) {
       instancia.exec('ALTER TABLE candidatos ADD COLUMN fechaConsentimiento TEXT');
     }
+    if (!columnas.includes('ofertaId')) {
+      instancia.exec('ALTER TABLE candidatos ADD COLUMN ofertaId TEXT');
+    }
+    instancia.exec('CREATE INDEX IF NOT EXISTS idx_candidatos_oferta ON candidatos(ofertaId)');
     const columnasArchivos = instancia.prepare('PRAGMA table_info(archivos)').all().map((fila) => fila.name);
     for (const columna of ['storageKey', 'proveedor', 'bucket', 'hash', 'deletedAt']) {
       if (!columnasArchivos.includes(columna)) {

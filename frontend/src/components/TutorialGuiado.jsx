@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useIdioma } from '../context/IdiomaContext.jsx';
-import { claveTutorial } from '../utils/tutorial.js';
+import { claveTutorial, normalizarRuta } from '../utils/tutorial.js';
 
 function pasosPorRol(rol, t) {
   const base = {
@@ -10,7 +10,7 @@ function pasosPorRol(rol, t) {
       { id: 'bienvenida', selector: '[data-tour="nav-dashboard"]', ruta: '/dashboard', titulo: t('tutorial.analista.1.titulo'), texto: t('tutorial.analista.1.texto'), accion: t('tutorial.accion.panel') },
       { id: 'ofertas', selector: '[data-tour="nav-ofertas"]', ruta: '/dashboard', titulo: t('tutorial.analista.2.titulo'), texto: t('tutorial.analista.2.texto'), accion: t('tutorial.accion.ofertas') },
       { id: 'kanban', selector: '[data-tour="nav-kanban"]', ruta: '/kanban', titulo: t('tutorial.analista.3.titulo'), texto: t('tutorial.analista.3.texto'), accion: t('tutorial.accion.kanban') },
-      { id: 'jefatura', selector: '[data-tour="nav-jefatura"]', ruta: '/jefatura', titulo: t('tutorial.analista.4.titulo'), texto: t('tutorial.analista.4.texto'), accion: t('tutorial.accion.jefatura') },
+      { id: 'documentos', selector: '[data-tour="nav-documentos"]', ruta: '/documentos', titulo: t('tutorial.analista.4.titulo'), texto: t('tutorial.analista.4.texto'), accion: t('tutorial.accion.documentos') },
     ],
     jefatura: [
       { id: 'bienvenida', selector: '[data-tour="nav-jefatura"]', ruta: '/jefatura', titulo: t('tutorial.jefatura.1.titulo'), texto: t('tutorial.jefatura.1.texto'), accion: t('tutorial.accion.jefatura') },
@@ -28,9 +28,119 @@ function pasosPorRol(rol, t) {
   return lista.map((p) => ({ ...p, roles: [rol || 'evaluador'] }));
 }
 
-const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const MARGEN = 16;
+const SEPARACION = 14;
+const ANCHO_MAXIMO_TARJETA = 420;
+const ALTO_ESTIMADO_TARJETA = 320;
+const MARGEN_COMODIDAD = 24;
 
-export default function TutorialGuiado({ abierto, alCerrar, usuario: usuarioProp }) {
+const clamp = (valor, minimo, maximo) =>
+  Math.min(Math.max(valor, minimo), Math.max(minimo, maximo));
+
+function zonaComoda(rect, altoTarjeta, vw, vh) {
+  const visible =
+    rect.top >= MARGEN_COMODIDAD &&
+    rect.left >= MARGEN_COMODIDAD &&
+    rect.bottom <= vh - MARGEN_COMODIDAD &&
+    rect.right <= vw - MARGEN_COMODIDAD;
+  if (!visible) return false;
+  const anchoTarjeta = Math.min(ANCHO_MAXIMO_TARJETA, vw - MARGEN * 2);
+  const espacioAbajo = vh - rect.bottom - SEPARACION - MARGEN;
+  const espacioArriba = rect.top - SEPARACION - MARGEN;
+  const espacioDerecha = vw - rect.right - SEPARACION - MARGEN;
+  const espacioIzquierda = rect.left - SEPARACION - MARGEN;
+  return (
+    espacioAbajo >= altoTarjeta ||
+    espacioArriba >= altoTarjeta ||
+    espacioDerecha >= anchoTarjeta ||
+    espacioIzquierda >= anchoTarjeta
+  );
+}
+
+function calcularPosicion(rect, altoTarjeta, vwEntrada, vhEntrada) {
+  const vw = Number.isFinite(vwEntrada) && vwEntrada > 0 ? vwEntrada : 1024;
+  const vh = Number.isFinite(vhEntrada) && vhEntrada > 0 ? vhEntrada : 768;
+  const ancho = Math.min(ANCHO_MAXIMO_TARJETA, Math.max(200, vw - MARGEN * 2));
+  const alto = Number.isFinite(altoTarjeta) && altoTarjeta > 0 ? altoTarjeta : ALTO_ESTIMADO_TARJETA;
+  const rectValido =
+    rect &&
+    Number.isFinite(rect.top) &&
+    Number.isFinite(rect.left) &&
+    Number.isFinite(rect.width) &&
+    Number.isFinite(rect.height);
+  if (!rectValido) {
+    return {
+      posicion: 'centro',
+      style: {
+        position: 'fixed',
+        top: '50%',
+        left: '50%',
+        transform: 'translate(-50%, -50%)',
+        width: ancho,
+        zIndex: 10002,
+      },
+    };
+  }
+
+  const centroX = rect.left + rect.width / 2;
+  const centroY = rect.top + rect.height / 2;
+  const bordeInferior = rect.top + rect.height;
+  const bordeDerecho = rect.left + rect.width;
+  const izquierdaCentrada = clamp(centroX - ancho / 2, MARGEN, vw - ancho - MARGEN);
+  const arribaCentrado = clamp(centroY - alto / 2, MARGEN, vh - alto - MARGEN);
+  const espacioAbajo = vh - bordeInferior - SEPARACION - MARGEN;
+  const espacioArriba = rect.top - SEPARACION - MARGEN;
+  const espacioDerecha = vw - bordeDerecho - SEPARACION - MARGEN;
+  const espacioIzquierda = rect.left - SEPARACION - MARGEN;
+
+  let posicion;
+  let top;
+  let left;
+
+  if (espacioAbajo >= alto) {
+    posicion = 'abajo';
+    top = bordeInferior + SEPARACION;
+    left = izquierdaCentrada;
+  } else if (espacioArriba >= alto) {
+    posicion = 'arriba';
+    top = rect.top - SEPARACION - alto;
+    left = izquierdaCentrada;
+  } else if (espacioDerecha >= ancho) {
+    posicion = 'derecha';
+    top = arribaCentrado;
+    left = bordeDerecho + SEPARACION;
+  } else if (espacioIzquierda >= ancho) {
+    posicion = 'izquierda';
+    top = arribaCentrado;
+    left = rect.left - SEPARACION - ancho;
+  } else {
+    const colocarArriba = centroY > vh / 2;
+    posicion = colocarArriba ? 'arriba' : 'abajo';
+    top = colocarArriba ? rect.top - SEPARACION - alto : bordeInferior + SEPARACION;
+    top = clamp(top, MARGEN, vh - alto - MARGEN);
+    left = izquierdaCentrada;
+  }
+
+  return {
+    posicion,
+    style: {
+      position: 'fixed',
+      top,
+      left,
+      width: ancho,
+      zIndex: 10002,
+      transition: 'top .18s ease, left .18s ease',
+    },
+  };
+}
+
+export default function TutorialGuiado({
+  abierto,
+  alCerrar,
+  usuario: usuarioProp,
+  alAbrirMenuLateral,
+  alCerrarMenuLateral,
+}) {
   const { t } = useIdioma();
   const auth = useAuth();
   const usuario = usuarioProp ?? auth?.usuario;
@@ -39,82 +149,174 @@ export default function TutorialGuiado({ abierto, alCerrar, usuario: usuarioProp
   const [indice, setIndice] = useState(0);
   const [rect, setRect] = useState(null);
   const [listo, setListo] = useState(false);
+  const [altoTarjeta, setAltoTarjeta] = useState(ALTO_ESTIMADO_TARJETA);
   const cardRef = useRef(null);
+  const altoTarjetaRef = useRef(ALTO_ESTIMADO_TARJETA);
+  const rafMedicionRef = useRef(0);
 
   const pasos = useMemo(() => pasosPorRol(usuario?.rol, t), [usuario?.rol, t]);
   const total = pasos.length;
   const paso = pasos[Math.min(indice, total - 1)] || pasos[0];
   const progreso = Math.round(((Math.min(indice, total - 1) + 1) / Math.max(total, 1)) * 100);
+  const enRuta = !paso?.ruta || normalizarRuta(location.pathname) === normalizarRuta(paso.ruta);
+
+  useEffect(() => {
+    altoTarjetaRef.current = altoTarjeta;
+  }, [altoTarjeta]);
+
+  const cerrar = useCallback((guardar = false) => {
+    if (guardar) {
+      try { localStorage.setItem(claveTutorial(usuario), '1'); } catch { /* sin localStorage */ }
+    }
+    alCerrar?.();
+  }, [usuario, alCerrar]);
 
   const medir = useCallback(() => {
     if (!abierto || !paso?.selector) { setRect(null); setListo(true); return; }
     const el = document.querySelector(paso.selector);
     if (!el) { setRect(null); setListo(true); return; }
     const r = el.getBoundingClientRect();
-    if (!r.width || !r.height) { setRect(null); setListo(true); return; }
+    if (
+      !r ||
+      !Number.isFinite(r.top) ||
+      !Number.isFinite(r.left) ||
+      !Number.isFinite(r.width) ||
+      !Number.isFinite(r.height) ||
+      !r.width ||
+      !r.height
+    ) {
+      setRect(null);
+      setListo(true);
+      return;
+    }
     setRect({ top: r.top - 8, left: r.left - 8, width: r.width + 16, height: r.height + 16 });
     setListo(true);
   }, [abierto, paso]);
 
+  const programarMedicion = useCallback(() => {
+    if (rafMedicionRef.current) return;
+    rafMedicionRef.current = requestAnimationFrame(() => {
+      rafMedicionRef.current = 0;
+      medir();
+    });
+  }, [medir]);
+
+  useEffect(() => () => {
+    if (rafMedicionRef.current) cancelAnimationFrame(rafMedicionRef.current);
+  }, []);
+
   useEffect(() => { if (abierto) { setIndice(0); setListo(false); } }, [abierto]);
 
   useEffect(() => {
-    if (!abierto || !paso) return;
+    if (!abierto || !paso) return undefined;
     setListo(false);
-    if (paso.ruta && location.pathname !== paso.ruta) {
+    if (paso.ruta && normalizarRuta(location.pathname) !== normalizarRuta(paso.ruta)) {
       navigate(paso.ruta);
+      return undefined;
     }
-    // wait render/navigation
-    let raf1 = 0; let raf2 = 0; let tmo = 0;
-    const run = () => {
+
+    // Espera el render de la ruta. Antes de medir, solo desplaza si el objetivo
+    // no está cómodamente visible o si no queda espacio para la tarjeta.
+    let raf1 = 0;
+    let raf2 = 0;
+    let temporizador = 0;
+    let temporizadorMenu = 0;
+    let cancelado = false;
+
+    const ubicar = () => {
+      if (cancelado) return;
       const el = paso.selector ? document.querySelector(paso.selector) : null;
-      if (el && typeof el.scrollIntoView === 'function') {
-        try { el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' }); } catch { /* noop */ }
+      if (el && typeof el.getBoundingClientRect === 'function') {
+        const rectObjetivo = el.getBoundingClientRect();
+        const enMenuLateral =
+          typeof el.closest === 'function' && el.closest('#menu-lateral');
+        const fueraDePantalla =
+          rectObjetivo.right <= 0 || rectObjetivo.left >= window.innerWidth;
+        if (window.innerWidth < 1024 && enMenuLateral && fueraDePantalla) {
+          // En móvil el menú está plegado: ábrelo para que el objetivo exista
+          // visualmente y vuelve a medir cuando termine la transición.
+          setRect(null);
+          alAbrirMenuLateral?.();
+          temporizadorMenu = window.setTimeout(() => {
+            if (!cancelado) medir();
+          }, 360);
+          return;
+        }
+        if (window.innerWidth < 1024 && !enMenuLateral) {
+          alCerrarMenuLateral?.();
+        }
+        if (
+          rectObjetivo.width > 0 &&
+          rectObjetivo.height > 0 &&
+          !zonaComoda(rectObjetivo, altoTarjetaRef.current, window.innerWidth, window.innerHeight)
+        ) {
+          // scrollIntoView respeta los contenedores con scroll intermedios y
+          // deja el objetivo cerca del centro del área visible.
+          try {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+          } catch {
+            el.scrollIntoView?.();
+          }
+        }
       }
       raf1 = requestAnimationFrame(() => { raf2 = requestAnimationFrame(medir); });
     };
-    tmo = window.setTimeout(run, 120);
-    return () => { window.clearTimeout(tmo); cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
-  }, [abierto, indice, paso, location.pathname, navigate, medir]);
+
+    temporizador = window.setTimeout(ubicar, 120);
+    return () => {
+      cancelado = true;
+      window.clearTimeout(temporizador);
+      window.clearTimeout(temporizadorMenu);
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [abierto, indice, paso, location.pathname, navigate, medir, alAbrirMenuLateral, alCerrarMenuLateral]);
 
   useEffect(() => {
-    if (!abierto) return undefined;
-    const onResize = () => medir();
-    window.addEventListener('resize', onResize);
-    window.addEventListener('scroll', onResize, true);
-    return () => { window.removeEventListener('resize', onResize); window.removeEventListener('scroll', onResize, true); };
-  }, [abierto, medir]);
+    if (!abierto || !enRuta) return undefined;
+    const elemento = cardRef.current;
+    if (!elemento) return undefined;
+    if (typeof ResizeObserver === 'undefined') {
+      setAltoTarjeta(elemento.offsetHeight || ALTO_ESTIMADO_TARJETA);
+      return undefined;
+    }
+    const observador = new ResizeObserver((entradas) => {
+      const alto = entradas[0]?.contentRect?.height ?? elemento.offsetHeight;
+      if (alto > 0) {
+        setAltoTarjeta((previo) => (Math.abs(previo - alto) < 1 ? previo : alto));
+      }
+    });
+    observador.observe(elemento);
+    return () => observador.disconnect();
+  }, [abierto, enRuta]);
+
+  useEffect(() => {
+    if (!abierto || !enRuta) return undefined;
+    window.addEventListener('resize', programarMedicion);
+    window.addEventListener('scroll', programarMedicion, true);
+    return () => {
+      window.removeEventListener('resize', programarMedicion);
+      window.removeEventListener('scroll', programarMedicion, true);
+    };
+  }, [abierto, enRuta, programarMedicion]);
 
   useEffect(() => {
     if (!abierto) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); cerrar(true); } };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  });
+  }, [abierto, cerrar]);
 
-  if (!abierto || !usuario) return null;
-
-  const cerrar = (guardar = false) => {
-    if (guardar) {
-      try { localStorage.setItem(claveTutorial(usuario), '1'); } catch { /* sin localStorage */ }
-    }
-    alCerrar?.();
-  };
+  if (!abierto || !usuario || !enRuta) return null;
 
   const ir = (delta) => setIndice((i) => clamp(i + delta, 0, total - 1));
   const spotlight = rect && rect.width > 0 && rect.height > 0;
-
-  const cardStyle = (() => {
-    const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
-    const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
-    const width = Math.min(420, vw - 32);
-    if (!spotlight) return { position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', width, zIndex: 10002 };
-    const spaceBelow = vh - (rect.top + rect.height);
-    const placeBelow = spaceBelow > 260 || rect.top < 180;
-    const top = placeBelow ? clamp(rect.top + rect.height + 16, 16, vh - 320) : clamp(rect.top - 260, 16, vh - 320);
-    const left = clamp(rect.left, 16, vw - width - 16);
-    return { position: 'fixed', top, left, width, zIndex: 10002 };
-  })();
+  const { posicion, style: cardStyle } = calcularPosicion(
+    spotlight ? rect : null,
+    altoTarjeta,
+    typeof window !== 'undefined' ? window.innerWidth : 1024,
+    typeof window !== 'undefined' ? window.innerHeight : 768,
+  );
 
   return (
     <div role="dialog" aria-modal="true" aria-label={t('tutorial.titulo')} style={{ position: 'fixed', inset: 0, zIndex: 10000 }}>
@@ -124,7 +326,7 @@ export default function TutorialGuiado({ abierto, alCerrar, usuario: usuarioProp
         <div aria-hidden="true" style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.55)' }} />
       )}
 
-      <div ref={cardRef} className="card border-0 shadow-lg" style={cardStyle}>
+      <div ref={cardRef} data-posicion={posicion} className="card border-0 shadow-lg" style={cardStyle}>
         <div className="card-header" style={{ background: '#0B4F6C', color: '#fff' }}>
           <div className="d-flex justify-content-between align-items-start gap-2">
             <div>

@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS candidatos (
   rut TEXT NOT NULL,
   correo TEXT NOT NULL,
   telefono TEXT NOT NULL,
+  ofertaId TEXT,
   familiaCargo TEXT NOT NULL,
   cargo TEXT NOT NULL,
   formacion TEXT NOT NULL,
@@ -132,3 +133,4 @@ CREATE INDEX IF NOT EXISTS idx_analisis_ia_candidato ON analisis_ia(candidatoId,
 CREATE INDEX IF NOT EXISTS idx_entrevistas_fecha ON entrevistas(fechaInicio, fechaFin);
 CREATE INDEX IF NOT EXISTS idx_entrevistas_candidato ON entrevistas(candidatoId, fechaInicio);
 CREATE INDEX IF NOT EXISTS idx_google_credenciales_usuario ON google_credenciales(usuarioEmail);
+CREATE INDEX IF NOT EXISTS idx_candidatos_oferta ON candidatos(ofertaId);

@@ -1418,6 +1418,27 @@ textarea:focus-visible {
   color: var(--texto-medio);
 }
 
+.panel-eyebrow {
+  margin: 0 0 0.3rem;
+  color: var(--turquesa);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cabecera-dashboard .panel-eyebrow {
+  margin: 0 0 0.35rem;
+  color: var(--turquesa);
+  font-size: 0.7rem;
+}
+
+.panel-bloque-titulo {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--aqua-950);
+}
+
 .chip-rol {
   display: inline-flex;
   align-items: center;
@@ -1538,6 +1559,15 @@ textarea:focus-visible {
   color: var(--advertencia);
 }
 
+.kpi-rojo {
+  border-left-color: var(--peligro);
+}
+
+.kpi-rojo .kpi-icono {
+  background: var(--peligro-fondo);
+  color: var(--peligro);
+}
+
 /* ------------------------------------------------------------------ filtros */
 
 .panel-filtros,
@@ -1592,23 +1622,43 @@ textarea:focus-visible {
   min-width: 150px;
 }
 
+.filtros-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.filtros-acciones .boton {
+  flex: 0 0 auto;
+}
+
 /* ------------------------------------------------------------------ tabla */
 
-.tabla-contenedor {
+.tabla-contenedor,
+.tabla-jefatura-scroll {
   overflow-x: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--gris-300) transparent;
   -webkit-overflow-scrolling: touch;
 }
 
-.tabla-aqua {
+.tabla-aqua,
+.tabla-jefatura {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
 }
 
-.tabla-aqua thead th {
+.tabla-jefatura {
+  min-width: 720px;
+}
+
+.tabla-aqua thead th,
+.tabla-jefatura thead th {
   background: var(--superficie-suave);
   color: var(--texto-medio);
   font-size: 0.76rem;
@@ -1620,15 +1670,27 @@ textarea:focus-visible {
   white-space: nowrap;
 }
 
-.tabla-aqua tbody td {
+.tabla-aqua tbody td,
+.tabla-jefatura tbody td {
   padding: 0.85rem 0.7rem;
   border-bottom: 1px solid var(--borde-sutil);
   vertical-align: middle;
   color: var(--texto-medio);
 }
 
-.tabla-aqua tbody tr:hover {
+.tabla-aqua tbody tr:hover,
+.tabla-jefatura tbody tr:hover {
   background: var(--superficie-suave);
+}
+
+.tabla-jefatura .progress {
+  background: var(--gris-100);
+  border-radius: var(--radio-pill);
+  overflow: hidden;
+}
+
+.tabla-jefatura .progress-bar {
+  background: var(--aqua-600);
 }
 
 .acciones-tabla {
@@ -2713,7 +2775,16 @@ textarea:focus-visible {
     grid-template-columns: 1fr;
   }
 
-  .tabla-aqua {
+  .filtros-acciones {
+    justify-content: stretch;
+  }
+
+  .filtros-acciones .boton {
+    flex: 1 1 100%;
+  }
+
+  .tabla-aqua,
+  .tabla-jefatura {
     font-size: 0.83rem;
   }
 

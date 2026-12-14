@@ -30,7 +30,7 @@ process.env.GOOGLE_HABILITADO = 'false';
 const { crearApp } = await import('../src/app.js');
 const { inicializarBaseDatos } = await import('../src/services/seed.service.js');
 const { crearPostulacion } = await import('../src/services/candidato.service.js');
-const { dbCandidatos, dbNotificaciones } = await import('../src/config/baseDatos.js');
+const { dbCandidatos, dbNotificaciones, dbOfertas } = await import('../src/config/baseDatos.js');
 const { cerrarBaseDatos } = await import('../src/config/sqlite.js');
 const { construirEvento } = await import('../src/services/google/calendar.js');
 const { resumenJefatura, DIAS_SLA } = await import('../src/services/jefatura.service.js');
@@ -115,12 +115,12 @@ const tokenEvaluador = await iniciarSesion('evaluador@aquachile.cl', 'ClaveEvalu
 const tokenAnalista = await iniciarSesion('analista@aquachile.cl', 'ClaveAnalista123!');
 const tokenJefatura = await iniciarSesion('jefatura@aquachile.cl', 'ClaveJefatura123!');
 
-const subirDocumento = async (tipo, buffer, nombre, mime, extra = {}) => {
+const subirDocumento = async (tipo, buffer, nombre, mime, extra = {}, idCandidato = candidato.id) => {
   const formulario = new FormData();
   formulario.append('tipo', tipo);
   Object.entries(extra).forEach(([campo, valor]) => formulario.append(campo, String(valor)));
   formulario.append('archivo', new Blob([buffer], { type: mime }), nombre);
-  const respuesta = await fetch(`${baseUrl}/candidatos/${candidato.id}/documentos`, {
+  const respuesta = await fetch(`${baseUrl}/candidatos/${idCandidato}/documentos`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${tokenEvaluador}` },
     body: formulario,
@@ -153,7 +153,10 @@ test('Entra ID simulado valida dominio y autentica cuentas internas', async () =
   }
 });
 
-test('jefatura consulta métricas y no puede mutar evaluaciones, entrevistas, ofertas ni documentos', async () => {
+test('solo jefatura consulta métricas y su acceso es de solo lectura', async () => {
+  const sinSesion = await peticion('GET', '/jefatura/resumen');
+  assert.equal(sinSesion.respuesta.status, 401);
+
   const resumen = await peticion('GET', '/jefatura/resumen', { token: tokenJefatura });
   assert.equal(resumen.respuesta.status, 200);
   for (const clave of [
@@ -178,7 +181,7 @@ test('jefatura consulta métricas y no puede mutar evaluaciones, entrevistas, of
   assert.equal(filtrado.datos.filtros.evaluadorEmail, 'evaluador@aquachile.cl');
 
   const comoAnalista = await peticion('GET', '/jefatura/resumen', { token: tokenAnalista });
-  assert.equal(comoAnalista.respuesta.status, 200);
+  assert.equal(comoAnalista.respuesta.status, 403);
   const comoEvaluador = await peticion('GET', '/jefatura/resumen', { token: tokenEvaluador });
   assert.equal(comoEvaluador.respuesta.status, 403);
 
@@ -322,6 +325,86 @@ test('el cierre de ofertas exige motivo y excluye la oferta del listado público
   assert.equal(reapertura.respuesta.status, 200);
   assert.equal(reapertura.datos.oferta.motivoCierre, null);
   assert.equal(reapertura.datos.oferta.fechaCierre, null);
+});
+
+test('persiste la oferta seleccionada en el candidato y la carpeta privada', async () => {
+  const creacion = await peticion('POST', '/ofertas', {
+    token: tokenAnalista,
+    cuerpo: {
+      titulo: 'Técnico de Mantención EFT',
+      descripcion: 'Mantención preventiva de equipos.',
+      ubicacion: 'Puerto Montt',
+      familiaCargo: 'Operaciones',
+      categoria: 'Operaciones',
+      modalidad: 'Presencial',
+      cupos: 1,
+      estado: 'publicada',
+    },
+  });
+  assert.equal(creacion.respuesta.status, 201);
+  const ofertaId = creacion.datos.oferta.id;
+
+  const vinculada = await crearPostulacion(
+    datosCandidato({
+      nombre: 'Carla Vinculada',
+      rut: '15.555.555-5',
+      correo: 'carla.vinculada@eft.cl',
+      ofertaId,
+      cargo: 'Cargo enviado que no debe prevalecer',
+      familiaCargo: 'Familia enviada que no debe prevalecer',
+    }),
+    null,
+    'prueba de asociación EFT',
+  );
+  assert.equal(vinculada.ofertaId, ofertaId);
+  assert.equal(vinculada.cargo, 'Técnico de Mantención EFT');
+  assert.equal(vinculada.familiaCargo, 'Operaciones');
+
+  const recuperada = await dbCandidatos.obtenerPorId(vinculada.id);
+  assert.equal(recuperada.ofertaId, ofertaId);
+  const buffer = await generarPdf('Antecedente ficticio asociado a la carpeta de prueba.');
+  const adjunto = await subirDocumento(
+    'antecedentes',
+    buffer,
+    'antecedente-carla.pdf',
+    'application/pdf',
+    {},
+    vinculada.id,
+  );
+  assert.equal(adjunto.respuesta.status, 201);
+
+  const carpeta = await peticion('GET', `/candidatos/${vinculada.id}/carpeta`, {
+    token: tokenEvaluador,
+  });
+  assert.equal(carpeta.respuesta.status, 200);
+  assert.equal(carpeta.datos.candidato.ofertaId, ofertaId);
+  assert.equal(carpeta.datos.documentos.antecedentes.length, 1);
+  assert.equal(carpeta.datos.total, 1);
+
+  await assert.rejects(
+    () => crearPostulacion(
+      datosCandidato({
+        rut: '16.666.666-6',
+        correo: 'oferta.inexistente@eft.cl',
+        ofertaId: 'oferta-no-existente',
+      }),
+      null,
+    ),
+    (error) => error.codigo === 400 && error.detalle?.[0]?.campo === 'ofertaId',
+  );
+
+  await dbOfertas.actualizar(ofertaId, { estado: 'cerrada' });
+  await assert.rejects(
+    () => crearPostulacion(
+      datosCandidato({
+        rut: '17.777.777-7',
+        correo: 'oferta-cerrada@eft.cl',
+        ofertaId,
+      }),
+      null,
+    ),
+    (error) => error.codigo === 400 && error.detalle?.[0]?.campo === 'ofertaId',
+  );
 });
 
 test('la carpeta privada guarda informe PDF y notas con autorización explícita', async () => {
@@ -470,9 +553,23 @@ test('OpenAPI documenta los endpoints nuevos y modificados', async () => {
     '/kanban',
     '/kanban/{id}',
     '/candidatos/{id}/carpeta',
+    '/candidatos/{id}/ficha',
+    '/candidatos/{id}/analisis-ia',
+    '/candidatos/{id}/analisis-ia/{analisisId}/revision',
+    '/integraciones/google/callback',
   ]) {
     assert.ok(documento.paths[ruta], `Falta ${ruta} en OpenAPI`);
   }
+  assert.equal(documento.paths['/candidatos/{id}/archivos'], undefined);
+  assert.match(documento.paths['/jefatura/resumen'].get.summary, /exclusivo de jefatura/i);
+  assert.equal(documento.paths['/jefatura/resumen'].get.responses[401].description, 'Autenticación requerida');
+  assert.equal(documento.paths['/jefatura/resumen'].get.responses[403].description, 'Permisos insuficientes');
+  assert.match(documento.paths['/ofertas'].post.description, /rol analista/i);
+  assert.match(documento.paths['/ofertas/{id}'].put.summary, /analista/i);
+  assert.ok(
+    documento.paths['/postulaciones'].post.requestBody.content['multipart/form-data']
+      .schema.properties.ofertaId,
+  );
   assert.ok(documento.paths['/ofertas/{id}/estado'].patch.requestBody);
   assert.deepEqual(
     documento.paths['/kanban/{id}'].patch.requestBody.content['application/json'].schema.properties

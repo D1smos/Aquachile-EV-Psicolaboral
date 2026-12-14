@@ -10,6 +10,7 @@ const COLUMNAS_CANDIDATO = [
   'rut',
   'correo',
   'telefono',
+  'ofertaId',
   'familiaCargo',
   'cargo',
   'formacion',
@@ -50,6 +51,7 @@ const ESQUEMA = `
     rut TEXT NOT NULL,
     correo TEXT NOT NULL,
     telefono TEXT NOT NULL,
+    ofertaId TEXT,
     familiaCargo TEXT NOT NULL,
     cargo TEXT NOT NULL,
     formacion TEXT NOT NULL,
@@ -270,6 +272,10 @@ const asegurarEsquema = async () => {
     );
     await obtenerPool().query(
       'ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS fechaConsentimiento TEXT',
+    );
+    await obtenerPool().query('ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS ofertaId TEXT');
+    await obtenerPool().query(
+      'CREATE INDEX IF NOT EXISTS idx_candidatos_oferta ON candidatos(ofertaId)',
     );
     for (const columna of ['storageKey', 'proveedor', 'bucket', 'hash', 'deletedAt']) {
       await obtenerPool().query(`ALTER TABLE archivos ADD COLUMN IF NOT EXISTS ${columna} TEXT`);

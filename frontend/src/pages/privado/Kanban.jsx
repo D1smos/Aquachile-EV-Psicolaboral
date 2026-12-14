@@ -317,6 +317,8 @@ export default function Kanban() {
                               onDragStart={(e) => onDragStart(e, tarjeta)}
                               onDragEnd={onDragEnd}
                               data-testid={`tarjeta-${tarjeta.id}`}
+                              data-estado-kanban={tarjeta.estado}
+                              data-estado-proceso={tarjeta.estadoProceso || ''}
                             >
                               <div className="kanban-tarjeta-top">
                                 <div className="kanban-tarjeta-identidad">
@@ -327,7 +329,7 @@ export default function Kanban() {
                                   </div>
                                 </div>
                                 <div className="kanban-tarjeta-top-meta">
-                                  <span className={`kanban-estado-pill kanban-estado-pill-${ui.tono}`}>{tarjeta.estadoProceso || tarjeta.estado}</span>
+                                  <span className={`kanban-estado-pill kanban-estado-pill-${ui.tono}`}>{t(`kanban.${ui.clave}`)}</span>
                                 </div>
                               </div>
 

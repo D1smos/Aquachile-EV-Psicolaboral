@@ -2,10 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as postgres from '../src/config/postgres.js';
 const { Pool } = await import('pg');
+const consultasEjecutadas = [];
 
 // Mockear Pool.prototype.query UNA SOLA VEZ antes de cualquier test
 // Esto afecta a todas las instancias de Pool creadas por postgres.js
 Pool.prototype.query = async function(query, values) {
+  consultasEjecutadas.push(String(query));
   const upperQuery = query.toUpperCase();
 
   // 1. SELECT COUNT(*) queries
@@ -25,7 +27,7 @@ Pool.prototype.query = async function(query, values) {
     if (upperQuery.includes(pattern)) {
       const mockRows = {
         USUARIOS: [{ id: '1', email: 'test@test.com', nombre: 'Test User' }],
-        CANDIDATOS: [{ id: '1', folio: 'AQ-2024-001', nombre: 'Test Candidate' }],
+         CANDIDATOS: [{ id: '1', folio: 'AQ-2024-001', nombre: 'Test Candidate', ofertaId: 'oferta-test' }],
         ENTREVISTAS: [{ id: '1', candidatoId: '1', titulo: 'Test Interview' }],
         ARCHIVOS: [{ id: '1', candidatoId: '1', nombreOriginal: 'test.pdf' }],
         ANALISIS_IA: [{ id: '1', candidatoId: '1', cargo: 'Analista' }],
@@ -108,6 +110,14 @@ test('dbCandidatos.contar', async () => {
   assert.ok(count >= 0);
 });
 
+test('el esquema de PostgreSQL migra ofertaId e indexa la relación', async () => {
+  await postgres.dbCandidatos.contar();
+  assert.ok(consultasEjecutadas.some((consulta) =>
+    /ALTER TABLE candidatos ADD COLUMN IF NOT EXISTS ofertaId TEXT/i.test(consulta)));
+  assert.ok(consultasEjecutadas.some((consulta) =>
+    /CREATE INDEX IF NOT EXISTS idx_candidatos_oferta ON candidatos\(ofertaId\)/i.test(consulta)));
+});
+
 test('dbCandidatos.buscarPorRut', async () => {
   const c = await postgres.dbCandidatos.buscarPorRut('12.345.678-5');
   assert.ok(c instanceof Object);
@@ -132,11 +142,12 @@ test('dbCandidatos.insertar', async () => {
   const c = {
     nombre: 'Test', rut: '12.345.678-5', correo: 'test@test.com',
     telefono: '955112233', familiaCargo: 'F', cargo: 'C',
-    formacion: 'F', disponibilidad: 'I', aniosExperiencia: 1,
+    formacion: 'F', disponibilidad: 'I', aniosExperiencia: 1, ofertaId: 'oferta-test',
     motivacion: 'M', consentimiento: true,
   };
   const r = await postgres.dbCandidatos.insertar(c);
   assert.ok(r instanceof Object);
+  assert.equal(r.ofertaId, 'oferta-test');
 });
 
 test('dbCandidatos.actualizar', async () => {

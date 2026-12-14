@@ -10,7 +10,7 @@ Plataforma web corporativa diseñada para la gestión integral, seguimiento y an
 
 El sistema centraliza la información de los postulantes y digitaliza el proceso de evaluación psicológica. Permite a los reclutadores y psicólogos del área de Recursos Humanos administrar perfiles, registrar resultados de pruebas y generar informes estructurados para la toma de decisiones.
 
-El MVP se compone de una zona pública para postulantes y una zona privada para el equipo interno, con roles diferenciados para Analista y Evaluador/Psicólogo.
+El MVP se compone de un portal público para postulantes y módulos privados para Analista, Psicólogo evaluador y Jefatura, con permisos aplicados también en la API.
 
 ## Tecnologías Utilizadas
 * **Frontend**: React 18, Vite 5, React Router 6, Bootstrap 5 y Bootstrap Icons.
@@ -40,6 +40,9 @@ El MVP se compone de una zona pública para postulantes y una zona privada para 
 * **Evaluación Psicolaboral**: Cuestionario de 10 preguntas en 4 dimensiones, cálculo de puntaje e idoneidad.
 * **Apoyo Automático**: Análisis de afinidad entre el CV y el cargo postulado.
 * **Historial de Etapas**: Registro de cambios de estado y responsables del proceso.
+* **Tablero Kanban**: Seguimiento con trazabilidad independiente del estado del proceso.
+* **Panel de Jefatura**: Indicadores y seguimiento de solo lectura, exclusivo para el rol `jefatura`.
+* **Tutorial guiado**: Recorrido adaptado al rol y con posicionamiento responsive.
 * **Generación de Informes**: Exportación CSV y ficha individual en PDF.
 * **Notificaciones por Correo**: Confirmación de postulación y aviso de aprobación cuando SMTP está configurado.
 
@@ -147,21 +150,16 @@ npm run test:coverage --prefix frontend
 npm run test:cobertura --prefix backend
 ```
 
-Actualmente la suite suma **39 pruebas de backend** y **52 pruebas de frontend**, con **91 pruebas aprobadas**. La cobertura frontend es de **57,85% de líneas**, con **95,04% en utilidades**, **91,83% en Postulación** y **57,74% en Dashboard**.
-
-La evidencia detallada de casos, resultados y cobertura está en [`docs/Evidencia_Vitest_EP2.md`](docs/Evidencia_Vitest_EP2.md).
+La salida más reciente de cada comando es la evidencia de referencia para una entrega; no reutilizar las cifras históricas de EP2. La cobertura debe informarse por capa y corresponder al commit que se entrega.
 
 ## Roles y Permisos
-| Acción | Analista | Evaluador |
-|---|---|---|
-| Ver candidatos y métricas | Sí | Sí |
-| Filtrar, buscar y exportar | Sí | Sí |
-| Descargar CV, antecedentes e informe PDF | Sí | Sí |
-| Ver historial | Sí | Sí |
-| Crear o editar candidatos | No | Sí |
-| Evaluar psicolaboralmente | No | Sí |
-| Cambiar estado | No | Sí |
-| Eliminar candidatos | No | Sí |
+| Acción / módulo | Analista | Psicólogo evaluador | Jefatura |
+|---|---|---|---|
+| Ver candidatos, filtrar y exportar | Sí | Sí | Solo lectura según permisos del endpoint |
+| Gestionar ofertas | Sí | No | No |
+| Evaluar y modificar evaluaciones | No | Sí | No |
+| Tablero Kanban | Consultar y mover | Consultar y mover | Solo lectura |
+| `/jefatura` y `GET /api/jefatura/resumen` | **No (403)** | **No (403)** | **Sí (solo lectura)** |
 
 ## Datos y Privacidad
 * Los datos de demostración son ficticios.
@@ -172,12 +170,11 @@ La evidencia detallada de casos, resultados y cobertura está en [`docs/Evidenci
 
 ## Documentación
 * [`SETUP.md`](SETUP.md): instalación, entornos, base de datos y solución de problemas.
-* [`docs/ERS_EP2.md`](docs/ERS_EP2.md): especificación de requisitos de la EP2.
-* [`docs/Evidencia_Vitest_EP2.md`](docs/Evidencia_Vitest_EP2.md): casos, resultados y cobertura.
+* [`docs/ERS_EP2.md`](docs/ERS_EP2.md): especificación histórica de EP2; no es el ERS final EFT.
+* [`docs/ERS_EFT_DS1104.md`](docs/ERS_EFT_DS1104.md): requisitos y criterios de aceptación EFT.
+* [`docs/DOCUMENTO_TECNICO_EA3.md`](docs/DOCUMENTO_TECNICO_EA3.md): arquitectura, modelo, API y permisos.
+* [`docs/MANUAL_USUARIO_EA3.md`](docs/MANUAL_USUARIO_EA3.md): guía de uso de los módulos EFT.
+* [`docs/INFORME_PRUEBAS_EA3.md`](docs/INFORME_PRUEBAS_EA3.md): comandos, resultados y limitaciones de las pruebas.
 
 ## Estado del Proyecto
-La EP2 entrega el frontend React integrado con backend, autenticación, persistencia dual, almacenamiento local o Supabase Storage y pruebas automatizadas. Quedan para la etapa final:
-
-* Despliegue público en producción.
-* Ampliación de pruebas sobre modales y pantallas secundarias.
-* Mejoras de accesibilidad y observabilidad.
+La aplicación es un MVP académico. El Panel de Jefatura es exclusivo de `jefatura` tanto en frontend como en API. Las credenciales y disponibilidad de Resend, Google Calendar/Meet y OpenRouter deben verificarse por entorno; la presencia de variables no prueba una operación externa real. No cargar documentos personales reales ni publicar archivos `.env`, bases locales o `backend/uploads`.

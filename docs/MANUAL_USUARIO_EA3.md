@@ -10,7 +10,7 @@ Manual para demostración con datos ficticios. No usar credenciales reales ni do
 |---|---|---|
 | Postulante | Portal público | Postular y consultar estado por folio+RUT |
 | Evaluador (`psicologo`) | Login interno / Entra ID simulado | Evaluar, agenda/Meet, documentos, observaciones, IA (con revisión humana) |
-| Analista | Login interno / Entra ID simulado | Ofertas, candidatos, kanban, jefatura, exportación; sin evaluación psicológica |
+| Analista | Login interno / Entra ID simulado | Ofertas, candidatos, Kanban y exportación; sin evaluación psicológica ni acceso a Jefatura |
 | Jefatura | Login interno / Entra ID simulado | **Solo lectura**: jefatura, kanban, fichas; sin mutaciones |
 
 ## 1. Postulación pública (actualizada)
@@ -19,7 +19,7 @@ Manual para demostración con datos ficticios. No usar credenciales reales ni do
 2. Presionar **Postular**: el formulario precarga oferta/cargo/familia.
 3. Completar datos obligatorios (incluye **formación**). Adjuntar CV (PDF/DOC/DOCX) y antecedentes opcionales según formato permitido.
 4. Marcar consentimiento informado y, si corresponde, consentimiento/autorización para transcripción de notas/entrevista.
-5. Enviar. Guardar el **folio** mostrado; la consulta pública usa folio + RUT.
+5. Enviar. Se persiste el ID de la oferta seleccionada junto al candidato y sus archivos. Guardar el **folio** mostrado; la consulta pública usa folio + RUT.
 
 ## 2. Login interno y Entra ID simulado
 
@@ -36,10 +36,10 @@ Manual para demostración con datos ficticios. No usar credenciales reales ni do
 
 ## 4. Panel de Jefatura (solo lectura)
 
-1. Ingresar con rol `jefatura` (o analista).
+1. Ingresar exclusivamente con rol `jefatura`. Analista y Psicólogo no tienen acceso a `/jefatura`; la API devuelve `403` aunque se solicite directamente.
 2. Revisar KPIs, carga por evaluador y casos atrasados (SLA).
 3. Filtrar por evaluador, estado y fechas; limpiar filtros.
-4. Jefatura no ve acciones de edición/cambio de estado/carga documental.
+4. El módulo es solo lectura: Jefatura no puede editar, cambiar estado ni cargar documentos; la API rechaza las mutaciones con `403`.
 
 ## 5. Tablero Kanban
 

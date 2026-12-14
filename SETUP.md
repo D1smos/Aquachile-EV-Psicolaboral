@@ -64,6 +64,9 @@ Editar `backend/.env` y completar:
 | `SMTP_USER` / `SMTP_PASS` | No | Credenciales SMTP, si el proveedor las exige |
 | `SMTP_FROM` | No | Remitente visible, por ejemplo `Reclutamiento AquaChile <reclutamiento@aquachile.cl>` |
 | `SMTP_REPLY_TO` | No | Dirección de respuesta opcional |
+| `RESEND_API_KEY` / `RESEND_FROM_EMAIL` | No | Envío mediante Resend. Sin clave, los eventos quedan `omitido`; no acredita entrega externa |
+| `GOOGLE_HABILITADO` y `GOOGLE_*` | No | OAuth de Calendar/Meet. La autorización del usuario se guarda cifrada en la base de datos |
+| `IA_HABILITADA`, `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` | No | Proveedor/modelo de IA y habilitación; sin credenciales válidas el análisis real no está disponible |
 
 Si `EVALUADOR_PASSWORD` o `ANALISTA_PASSWORD` quedan vacías, las cuentas no se crean y el login responde 401.
 
@@ -139,6 +142,8 @@ npm run dev:frontend
 
 - API: <http://127.0.0.1:5000>
 - Interfaz: <http://127.0.0.1:5173>
+- Swagger UI: <http://127.0.0.1:5000/api-docs/>
+- OpenAPI JSON: <http://127.0.0.1:5000/api-docs.json>
 
 Modo producción con el backend sirviendo el frontend compilado:
 
@@ -156,10 +161,10 @@ Se crean en el primer arranque con los valores del `.env`:
 | --- | --- | --- | --- |
 | Evaluador (`psicologo`) | `evaluador@aquachile.cl` | `AquaChile2026!` | Ver, evaluar, usar el asistente IA y exportar |
 | Analista | `analista@aquachile.cl` | `AquaChile2026!` | Ver y exportar; no puede evaluar (403) |
-| Jefatura | `jefatura@aquachile.cl` | `Jefatura2026!` | Solo lectura: jefatura, kanban y fichas (403 en mutaciones) |
+| Jefatura | `jefatura@aquachile.cl` | `Jefatura2026!` | Acceso exclusivo a `/jefatura`, solo lectura (403 en mutaciones) |
 
 ### Entra ID simulado
-`POST /api/auth/entra-id` permite login corporativo simulado con cuentas `@aquachile.cl` (sin contraseña): `analista@aquachile.cl`, `psicologo@aquachile.cl` y `jefatura@aquachile.cl`. Para habilitar la cuenta de jefatura configure `JEFATURA_PASSWORD` en `backend/.env`.
+`POST /api/auth/entra-id` permite login corporativo simulado con cuentas `@aquachile.cl` (sin contraseña): `analista@aquachile.cl`, `psicologo@aquachile.cl` y `jefatura@aquachile.cl`. La interfaz y el endpoint `/api/jefatura/resumen` autorizan exclusivamente a `jefatura`; Analista y Psicólogo reciben 403. Para habilitar la cuenta de jefatura configure `JEFATURA_PASSWORD` en `backend/.env`.
 
 Las credenciales demo son ficticias y solo para desarrollo; no se versionan en el repositorio.
 

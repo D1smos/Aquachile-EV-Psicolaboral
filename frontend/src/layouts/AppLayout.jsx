@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar.jsx';
 import Footer from '../components/Footer.jsx';
@@ -19,18 +19,28 @@ const claseTemaRol = (rol) => {
   return '';
 };
 
+const RUTAS_PRIVADAS = ['/dashboard', '/kanban', '/jefatura', '/documentos', '/agenda', '/candidatos/'];
+
+// Mantiene una única rama del layout para todas las rutas internas, de modo que
+// Sidebar y TutorialGuiado no se desmonten al navegar entre módulos.
+const esRutaPrivada = (pathname) =>
+  RUTAS_PRIVADAS.some((ruta) =>
+    pathname === ruta || pathname.startsWith(ruta.endsWith('/') ? ruta : `${ruta}/`));
+
 export default function AppLayout() {
   const { pathname } = useLocation();
   const { usuario } = useAuth();
   const { t } = useIdioma();
-  const privada =
-    pathname.startsWith('/dashboard') ||
-    pathname.startsWith('/documentos') ||
-    pathname.startsWith('/agenda') ||
-    pathname.startsWith('/candidatos/');
+  const privada = esRutaPrivada(pathname);
   const temaRol = claseTemaRol(usuario?.rol);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [tutorialAbierto, setTutorialAbierto] = useState(false);
+  const abrirMenuLateral = useCallback(() => setMenuAbierto(true), []);
+  const cerrarMenuLateral = useCallback(() => setMenuAbierto(false), []);
+  const cerrarTutorial = useCallback(() => {
+    setTutorialAbierto(false);
+    setMenuAbierto(false);
+  }, []);
 
   useEffect(() => {
     if (!privada || !usuario) return;
@@ -94,7 +104,13 @@ export default function AppLayout() {
           />
         )}
 
-        <TutorialGuiado abierto={tutorialAbierto} alCerrar={() => setTutorialAbierto(false)} usuario={usuario} />
+        <TutorialGuiado
+          abierto={tutorialAbierto}
+          alCerrar={cerrarTutorial}
+          alAbrirMenuLateral={abrirMenuLateral}
+          alCerrarMenuLateral={cerrarMenuLateral}
+          usuario={usuario}
+        />
 
         <div className="app-contenido-privado">
           <header className="barra-privada-movil">
