@@ -4646,3 +4646,127 @@ textarea:focus-visible {
   }
   .jefatura-esqueleto-card { animation: none !important; }
 }
+
+.app-layout-privado,
+.app-contenido-privado {
+  background: #f5f7fa;
+}
+
+.panel-filtros,
+.panel-tabla {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px -12px rgba(15, 23, 42, 0.12);
+  transition:
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kanban-tarjeta,
+.tarjeta-kanban {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px -12px rgba(15, 23, 42, 0.12);
+}
+
+.tarjeta-kpi {
+  border-top-color: rgba(15, 23, 42, 0.08);
+  border-right-color: rgba(15, 23, 42, 0.08);
+  border-bottom-color: rgba(15, 23, 42, 0.08);
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px -12px rgba(15, 23, 42, 0.12);
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.boton {
+  transition:
+    background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.boton-icono {
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.boton:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.boton:focus-visible {
+  outline: 2px solid var(--turquesa);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--foco-suave);
+}
+
+.control-campo:not(.jefatura-control) {
+  border-color: rgba(37, 49, 59, 0.12);
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.control-campo:not(.jefatura-control):hover:not(:disabled) {
+  border-color: rgba(37, 49, 59, 0.2);
+}
+
+.control-campo:not(.jefatura-control):focus {
+  border-color: var(--aqua-600);
+  box-shadow: 0 0 0 3px var(--foco-suave);
+}
+
+.tabla-aqua tbody tr {
+  transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-overlay {
+  background: rgba(37, 49, 59, 0.52);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.modal-panel {
+  border: 1px solid rgba(37, 49, 59, 0.1);
+  border-radius: 16px;
+  box-shadow:
+    0 2px 6px rgba(37, 49, 59, 0.08),
+    0 30px 60px -30px rgba(37, 49, 59, 0.35);
+}
+
+header.barra-nav,
+header.barra-privada-movil {
+  background: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid rgba(37, 49, 59, 0.08);
+  box-shadow:
+    0 1px 2px rgba(37, 49, 59, 0.04),
+    0 10px 30px -24px rgba(37, 49, 59, 0.3);
+  transition: box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton,
+  .boton-icono,
+  .control-campo:not(.jefatura-control),
+  .tarjeta-kpi,
+  .tabla-aqua tbody tr,
+  header.barra-nav,
+  header.barra-privada-movil {
+    transition-duration: 0.01ms;
+    transition-delay: 0ms;
+  }
+
+  .boton:hover:not(:disabled) {
+    transform: none;
+  }
+}
