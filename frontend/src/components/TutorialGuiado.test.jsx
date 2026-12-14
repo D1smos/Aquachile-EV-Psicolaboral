@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -20,6 +21,19 @@ function renderTour(ui, initial = '/dashboard') {
         <Route path="*" element={<>{ui}<Pathname /></>} />
       </Routes>
     </MemoryRouter>,
+  );
+}
+
+function TourConEstado({ alCerrarCb }) {
+  const [abierto, setAbierto] = useState(true);
+  return (
+    <TutorialGuiado
+      abierto={abierto}
+      alCerrar={() => {
+        setAbierto(false);
+        alCerrarCb?.();
+      }}
+    />
   );
 }
 
@@ -315,5 +329,80 @@ describe('TutorialGuiado spotlight', () => {
     );
 
     await waitFor(() => expect(alCerrarMenuLateral).toHaveBeenCalled());
+  });
+
+  it('regresa a la ruta inicial al finalizar el tour tras navegar a otras rutas', async () => {
+    const user = userEvent.setup();
+    const alCerrar = vi.fn();
+    estadoAuth.usuario = { nombre: 'Jefa', email: 'jefatura@aquachile.cl', rol: 'jefatura' };
+    renderTour(
+      <>
+        <button data-tour="nav-jefatura">Jefatura</button>
+        <button data-tour="nav-kanban">Kanban</button>
+        <button data-tour="btn-tutorial">Ayuda</button>
+        <TourConEstado alCerrarCb={alCerrar} />
+      </>,
+      '/jefatura',
+    );
+    expect(screen.getByText('Paso 1 de 3')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await waitFor(() => expect(screen.getByTestId('pathname').textContent).toBe('/kanban'));
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await waitFor(() => expect(screen.getByTestId('pathname').textContent).toBe('/agenda'));
+
+    await user.click(screen.getByRole('button', { name: 'Finalizar' }));
+
+    await waitFor(() => expect(screen.getByTestId('pathname').textContent).toBe('/jefatura'));
+    expect(alCerrar).toHaveBeenCalled();
+    expect(localStorage.getItem(claveTutorial(estadoAuth.usuario))).toBe('1');
+  });
+
+  it('regresa a la ruta inicial al omitir el tour tras navegar a otras rutas', async () => {
+    const user = userEvent.setup();
+    const alCerrar = vi.fn();
+    estadoAuth.usuario = { nombre: 'Jefa', email: 'jefatura@aquachile.cl', rol: 'jefatura' };
+    renderTour(
+      <>
+        <button data-tour="nav-jefatura">Jefatura</button>
+        <button data-tour="nav-kanban">Kanban</button>
+        <button data-tour="btn-tutorial">Ayuda</button>
+        <TourConEstado alCerrarCb={alCerrar} />
+      </>,
+      '/jefatura',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await waitFor(() => expect(screen.getByTestId('pathname').textContent).toBe('/kanban'));
+
+    await user.click(screen.getAllByRole('button', { name: 'Omitir' })[0]);
+
+    await waitFor(() => expect(screen.getByTestId('pathname').textContent).toBe('/jefatura'));
+    expect(alCerrar).toHaveBeenCalled();
+    expect(localStorage.getItem(claveTutorial(estadoAuth.usuario))).toBe('1');
+  });
+
+  it('regresa a la ruta inicial al cerrar con Escape tras navegar a otras rutas', async () => {
+    const user = userEvent.setup();
+    const alCerrar = vi.fn();
+    estadoAuth.usuario = { nombre: 'Jefa', email: 'jefatura@aquachile.cl', rol: 'jefatura' };
+    renderTour(
+      <>
+        <button data-tour="nav-jefatura">Jefatura</button>
+        <button data-tour="nav-kanban">Kanban</button>
+        <button data-tour="btn-tutorial">Ayuda</button>
+        <TourConEstado alCerrarCb={alCerrar} />
+      </>,
+      '/jefatura',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Siguiente' }));
+    await waitFor(() => expect(screen.getByTestId('pathname').textContent).toBe('/kanban'));
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.getByTestId('pathname').textContent).toBe('/jefatura'));
+    expect(alCerrar).toHaveBeenCalled();
+    expect(localStorage.getItem(claveTutorial(estadoAuth.usuario))).toBe('1');
   });
 });

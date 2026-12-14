@@ -65,29 +65,29 @@ describe('JefaturaDashboard', () => {
     const { container } = renderPagina();
 
     expect(await screen.findByText('Panel de Jefatura')).toBeInTheDocument();
-    expect(screen.getByText('Modo Solo Lectura — Sin permisos de modificación')).toBeInTheDocument();
-    expect(screen.getByText('Postulaciones totales')).toBeInTheDocument();
-    expect(screen.getByText('42')).toBeInTheDocument();
-    expect(screen.getByText('Solicitudes pendientes')).toBeInTheDocument();
-    expect(screen.getByText('Entrevistas agendadas')).toBeInTheDocument();
-    expect(screen.getByText('Evaluaciones en proceso')).toBeInTheDocument();
-    expect(screen.getByText('Evaluaciones finalizadas')).toBeInTheDocument();
+    expect(screen.getAllByText('Modo Solo Lectura — Sin permisos de modificación').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Postulaciones totales').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('42').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Solicitudes pendientes').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Entrevistas agendadas').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Evaluaciones en proceso').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Evaluaciones finalizadas').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Alertas / retrasos').length).toBeGreaterThan(0);
 
-    expect(container.querySelectorAll('.tarjeta-kpi')).toHaveLength(6);
-    expect(container.querySelector('.rejilla-kpi')).toBeInTheDocument();
-    expect(container.querySelector('.panel-filtros')).toBeInTheDocument();
-    expect(container.querySelector('.filtros-grid')).toBeInTheDocument();
-    expect(container.querySelector('.filtros-acciones')).toBeInTheDocument();
-    expect(container.querySelectorAll('.tabla-jefatura')).toHaveLength(2);
-    expect(container.querySelectorAll('.tabla-jefatura-scroll')).toHaveLength(2);
+    expect(container.querySelectorAll('.jefatura-kpi')).toHaveLength(6);
+    expect(container.querySelector('.jefatura-kpis')).toBeInTheDocument();
+    expect(container.querySelector('.jefatura-filtros-card')).toBeInTheDocument();
+    expect(container.querySelector('.jefatura-filtros')).toBeInTheDocument();
+    expect(container.querySelector('.jefatura-filtros-botones')).toBeInTheDocument();
+    expect(container.querySelectorAll('.jefatura-tabla')).toHaveLength(2);
+    expect(container.querySelectorAll('.jefatura-tabla-wrap')).toHaveLength(2);
 
     expect(screen.getAllByText('evaluador@aquachile.cl').length).toBeGreaterThan(0);
     expect(screen.getAllByText('psicologo@aquachile.cl').length).toBeGreaterThan(0);
     expect(screen.getByText('AQ-2026-00000001')).toBeInTheDocument();
     expect(screen.getByText('Ana Pérez')).toBeInTheDocument();
     expect(screen.getByText('Monitor Producción')).toBeInTheDocument();
-    expect(screen.getByText('13')).toBeInTheDocument();
+    expect(screen.getAllByText('13').length).toBeGreaterThan(0);
   });
 
   test('presenta los seis indicadores como tarjetas métricas con icono y valor', async () => {
@@ -95,12 +95,12 @@ describe('JefaturaDashboard', () => {
     const { container } = renderPagina();
     await screen.findByText('Panel de Jefatura');
 
-    const tarjetas = [...container.querySelectorAll('.tarjeta-kpi')];
+    const tarjetas = [...container.querySelectorAll('.jefatura-kpi')];
     expect(tarjetas).toHaveLength(6);
-    expect(tarjetas.map((tarjeta) => tarjeta.querySelector('.kpi-valor')?.textContent)).toEqual([
+    expect(tarjetas.map((tarjeta) => tarjeta.querySelector('.jefatura-kpi-valor')?.textContent)).toEqual([
       '42', '10', '8', '15', '17', '3',
     ]);
-    expect(tarjetas.map((tarjeta) => tarjeta.querySelector('.kpi-titulo')?.textContent)).toEqual([
+    expect(tarjetas.map((tarjeta) => tarjeta.querySelector('.jefatura-kpi-etiqueta')?.textContent)).toEqual([
       'Postulaciones totales',
       'Solicitudes pendientes',
       'Entrevistas agendadas',
@@ -108,7 +108,7 @@ describe('JefaturaDashboard', () => {
       'Evaluaciones finalizadas',
       'Alertas / retrasos',
     ]);
-    expect(tarjetas.every((tarjeta) => tarjeta.querySelector('.kpi-icono i'))).toBe(true);
+    expect(tarjetas.every((tarjeta) => tarjeta.querySelector('.jefatura-kpi-icono i'))).toBe(true);
   });
 
   test('aplica y limpia filtros llamando resumenJefatura con query params esperados', async () => {
@@ -160,7 +160,8 @@ describe('JefaturaDashboard', () => {
     renderPagina();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo cargar');
-    await user.click(screen.getByRole('button', { name: /Reintentar/i }));
+    const reintentar = screen.getAllByRole('button', { name: /Reintentar/i });
+    await user.click(reintentar[reintentar.length - 1]);
 
     expect(await screen.findByText('AQ-2026-00000001')).toBeInTheDocument();
     expect(mocks.resumenJefatura).toHaveBeenCalledTimes(2);

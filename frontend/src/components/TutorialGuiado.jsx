@@ -164,12 +164,26 @@ export default function TutorialGuiado({
     altoTarjetaRef.current = altoTarjeta;
   }, [altoTarjeta]);
 
+  // Guardar ruta de origen al abrir el tour (una sola vez por sesión)
+  const rutaOrigenRef = useRef(null);
+  useEffect(() => {
+    if (abierto && rutaOrigenRef.current === null) {
+      rutaOrigenRef.current = location.pathname + location.search;
+    }
+  }, [abierto, location]);
+
   const cerrar = useCallback((guardar = false) => {
     if (guardar) {
       try { localStorage.setItem(claveTutorial(usuario), '1'); } catch { /* sin localStorage */ }
     }
+    // Volver a la ruta de origen si existe y es diferente a la actual
+    const origen = rutaOrigenRef.current;
+    if (origen && origen !== location.pathname + location.search) {
+      navigate(origen, { replace: true });
+    }
+    rutaOrigenRef.current = null;
     alCerrar?.();
-  }, [usuario, alCerrar]);
+  }, [usuario, alCerrar, location.pathname, location.search, navigate]);
 
   const medir = useCallback(() => {
     if (!abierto || !paso?.selector) { setRect(null); setListo(true); return; }
