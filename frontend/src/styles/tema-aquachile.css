@@ -4478,6 +4478,13 @@ textarea:focus-visible {
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
+.jefatura-carga-herramientas {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  flex-wrap: wrap;
+}
+.jefatura-carga-herramientas .jefatura-label { margin-bottom: 0; }
 .jefatura-contador-pill-alerta {
   background: var(--peligro-fondo);
   color: var(--peligro);

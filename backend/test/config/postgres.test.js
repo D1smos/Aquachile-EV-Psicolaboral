@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import * as pg from 'pg';
 import * as postgresModule from '../../src/config/postgres.js';
 
+globalThis.consultasPostgres = [];
+
 // Clase Pool falsa para pruebas (simula conexiones exitosas)
 class PoolPruebas {
   query = async (query, values) => {
+    globalThis.consultasPostgres.push({ query, values });
     const q = query.trim().toUpperCase();
     
     // COUNT queries
@@ -65,6 +68,23 @@ class PoolPruebas {
 
 // Setear Pool de prueba global antes de importar módulos que usan obtenerPool
 globalThis.poolMock = PoolPruebas;
+
+test('el esquema asegura la tabla ofertas y sus columnas antes de crear índices', async () => {
+  await postgresModule.dbUsuarios.contar();
+  const consultas = globalThis.consultasPostgres.map((consulta) => consulta.query);
+  const esquema = consultas.find((query) => query.includes('CREATE TABLE IF NOT EXISTS usuarios'));
+  assert.ok(esquema, 'Debe ejecutarse el esquema base');
+  assert.match(esquema, /CREATE TABLE IF NOT EXISTS ofertas/);
+
+  const alterModalidad = consultas.findIndex((query) =>
+    query.includes('ALTER TABLE ofertas ADD COLUMN IF NOT EXISTS modalidad'),
+  );
+  const indiceModalidad = consultas.findIndex((query) =>
+    query.includes('CREATE INDEX IF NOT EXISTS idx_ofertas_modalidad'),
+  );
+  assert.ok(alterModalidad >= 0, 'Debe asegurar la columna modalidad en ofertas');
+  assert.ok(indiceModalidad > alterModalidad, 'El índice debe crearse después de la columna');
+});
 
 test('dbUsuarios.contar cuenta usuarios', async () => {
   const count = await postgresModule.dbUsuarios.contar();

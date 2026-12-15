@@ -44,6 +44,28 @@ const ESQUEMA = `
     rol TEXT NOT NULL,
     creadoEn TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS ofertas (
+    id TEXT PRIMARY KEY,
+    titulo TEXT NOT NULL,
+    descripcion TEXT NOT NULL,
+    ubicacion TEXT NOT NULL,
+    familiaCargo TEXT NOT NULL,
+    categoria TEXT NOT NULL DEFAULT '',
+    modalidad TEXT NOT NULL DEFAULT 'Presencial',
+    fechaPublicacion TEXT NOT NULL,
+    cupos INTEGER NOT NULL DEFAULT 1,
+    estado TEXT NOT NULL DEFAULT 'borrador',
+    funciones TEXT NOT NULL DEFAULT '',
+    requisitos TEXT NOT NULL DEFAULT '',
+    beneficios TEXT NOT NULL DEFAULT '',
+    sueldo TEXT NOT NULL DEFAULT '',
+    motivoCierre TEXT,
+    observacionCierre TEXT,
+    cerradaPor TEXT,
+    fechaCierre TEXT,
+    creadoEn TEXT NOT NULL,
+    actualizadoEn TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS candidatos (
     id TEXT PRIMARY KEY,
     folio TEXT NOT NULL UNIQUE,
@@ -286,8 +308,38 @@ const asegurarEsquema = async () => {
     await obtenerPool().query(
       'ALTER TABLE archivos ADD COLUMN IF NOT EXISTS fechaAutorizacion TEXT',
     );
+    for (const [columna, definicion] of [
+      ['titulo', "TEXT NOT NULL DEFAULT ''"],
+      ['descripcion', "TEXT NOT NULL DEFAULT ''"],
+      ['ubicacion', "TEXT NOT NULL DEFAULT ''"],
+      ['familiaCargo', "TEXT NOT NULL DEFAULT ''"],
+      ['categoria', "TEXT NOT NULL DEFAULT ''"],
+      ['modalidad', "TEXT NOT NULL DEFAULT 'Presencial'"],
+      ['fechaPublicacion', "TEXT NOT NULL DEFAULT ''"],
+      ['cupos', 'INTEGER NOT NULL DEFAULT 1'],
+      ['estado', "TEXT NOT NULL DEFAULT 'borrador'"],
+      ['funciones', "TEXT NOT NULL DEFAULT ''"],
+      ['requisitos', "TEXT NOT NULL DEFAULT ''"],
+      ['beneficios', "TEXT NOT NULL DEFAULT ''"],
+      ['sueldo', "TEXT NOT NULL DEFAULT ''"],
+      ['creadoEn', "TEXT NOT NULL DEFAULT ''"],
+      ['actualizadoEn', "TEXT NOT NULL DEFAULT ''"],
+    ]) {
+      await obtenerPool().query(
+        `ALTER TABLE ofertas ADD COLUMN IF NOT EXISTS ${columna} ${definicion}`,
+      );
+    }
     for (const columna of ['motivoCierre', 'observacionCierre', 'cerradaPor', 'fechaCierre']) {
       await obtenerPool().query(`ALTER TABLE ofertas ADD COLUMN IF NOT EXISTS ${columna} TEXT`);
+    }
+    for (const [indice, columna] of [
+      ['idx_ofertas_modalidad', 'modalidad'],
+      ['idx_ofertas_estado', 'estado'],
+      ['idx_ofertas_familia', 'familiaCargo'],
+    ]) {
+      await obtenerPool().query(
+        `CREATE INDEX IF NOT EXISTS ${indice} ON ofertas(${columna})`,
+      );
     }
     await obtenerPool().query(
       'ALTER TABLE documento_textos ADD COLUMN IF NOT EXISTS anosExperiencia INTEGER NOT NULL DEFAULT 0',

@@ -4,7 +4,7 @@ import { LISTA_MOTIVOS_CIERRE } from '../domain/constantes.js';
 import { ErrorHttp } from '../utils/ErrorHttp.js';
 import { envolver } from '../utils/envolver.js';
 
-const ESTADOS = new Set(['borrador', 'publicada', 'cerrada']);
+const ESTADOS = new Set(['borrador', 'publicada', 'despublicada', 'cerrada']);
 const CAMPOS_TEXTO = ['titulo', 'descripcion', 'ubicacion', 'familiaCargo', 'categoria', 'modalidad', 'fechaPublicacion', 'estado', 'funciones', 'requisitos', 'beneficios', 'sueldo'];
 const CAMPOS_EDITABLES = new Set(['titulo', 'descripcion', 'ubicacion', 'familiaCargo', 'categoria', 'modalidad', 'fechaPublicacion', 'cupos', 'funciones', 'requisitos', 'beneficios', 'sueldo', 'estado']);
 const limpiar = (datos = {}) => Object.fromEntries(CAMPOS_TEXTO.filter((campo) => Object.hasOwn(datos, campo)).map((campo) => [campo, String(datos[campo] ?? '').trim()]));
@@ -90,7 +90,7 @@ export const cambiarEstadoOferta = envolver(async (req, res) => {
     cambios.observacionCierre = observacionCierre || null;
     cambios.cerradaPor = req.usuario?.email ?? null;
     cambios.fechaCierre = ahora;
-  } else if (estado === 'publicada') {
+  } else if (estado === 'publicada' || estado === 'despublicada') {
     cambios.motivoCierre = null;
     cambios.observacionCierre = null;
     cambios.cerradaPor = null;

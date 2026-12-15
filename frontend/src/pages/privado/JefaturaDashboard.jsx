@@ -4,7 +4,7 @@ import { useIdioma } from '../../context/IdiomaContext.jsx';
 
 const FILTROS_INICIALES = { evaluadorId: '', estado: '', desde: '', hasta: '' };
 
-const ESTADOS_PROCESO = ['Pendiente', 'En Proceso', 'Finalizado', 'Aprobado', 'No Aprobado'];
+const ESTADOS_PROCESO = ['Pendiente', 'En Proceso', 'Aprobado', 'Rechazado'];
 
 function Esqueleto({ texto }) {
   return (
@@ -69,6 +69,7 @@ export default function JefaturaDashboard() {
   const [resumen, setResumen] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
+  const [vistaCarga, setVistaCarga] = useState('todas');
 
   const cargar = useCallback(async (actuales) => {
     setCargando(true);
@@ -98,6 +99,17 @@ export default function JefaturaDashboard() {
   const carga = resumen?.cargaPorEvaluador ?? [];
   const atrasados = resumen?.casosAtrasados ?? [];
   const maxCarga = Math.max(1, ...carga.map((item) => Number(item.total) || 0));
+
+  const atrasosPorEvaluador = new Map();
+  for (const caso of atrasados) {
+    const clave = caso.evaluador || '';
+    atrasosPorEvaluador.set(clave, (atrasosPorEvaluador.get(clave) ?? 0) + 1);
+  }
+  const cargaVisible = carga.filter((item) => {
+    if (vistaCarga === 'pendientes') return Number(item.pendientes) > 0;
+    if (vistaCarga === 'atrasos') return (atrasosPorEvaluador.get(item.evaluador) ?? 0) > 0;
+    return true;
+  });
 
   const distribucion = useMemo(() => {
     const total = Number(totales.postulaciones) || 0;
@@ -314,10 +326,23 @@ export default function JefaturaDashboard() {
                 <p className="panel-eyebrow">{t('jefatura.cargaEyebrow')}</p>
                 <h2 id="titulo-carga-jefatura" className="panel-bloque-titulo">{t('jefatura.cargaTitulo')}</h2>
               </div>
-              <span className="jefatura-contador-pill">{carga.length}</span>
+              <div className="jefatura-carga-herramientas">
+                <label className="etiqueta-campo jefatura-label" htmlFor="filtroCarga">{t('jefatura.filtroCarga')}</label>
+                <select
+                  id="filtroCarga"
+                  className="control-campo jefatura-control"
+                  value={vistaCarga}
+                  onChange={(evento) => setVistaCarga(evento.target.value)}
+                >
+                  <option value="todas">{t('jefatura.cargaTodas')}</option>
+                  <option value="pendientes">{t('jefatura.cargaPendientes')}</option>
+                  <option value="atrasos">{t('jefatura.cargaAtrasos')}</option>
+                </select>
+                <span className="jefatura-contador-pill">{cargaVisible.length}</span>
+              </div>
             </div>
 
-            {carga.length === 0 ? (
+            {cargaVisible.length === 0 ? (
               <div className="jefatura-vacio">
                 <i className="bi bi-people" aria-hidden="true" />
                 <p>{t('jefatura.sinCarga')}</p>
@@ -332,11 +357,12 @@ export default function JefaturaDashboard() {
                       <th scope="col" className="jefatura-th-num">{t('jefatura.colPendientes')}</th>
                       <th scope="col" className="jefatura-th-num">{t('jefatura.colEnProceso')}</th>
                       <th scope="col" className="jefatura-th-num">{t('jefatura.colFinalizadas')}</th>
+                      <th scope="col" className="jefatura-th-num">{t('jefatura.colAtrasados')}</th>
                       <th scope="col" style={{ minWidth: '220px' }}>{t('jefatura.colCarga')}</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {carga.map((item) => {
+                    {cargaVisible.map((item) => {
                       const total = Number(item.total) || 0;
                       const porcentaje = Math.round((total / maxCarga) * 100);
                       return (
@@ -351,6 +377,7 @@ export default function JefaturaDashboard() {
                           <td className="jefatura-td-num"><span className="jefatura-pill jefatura-pill-warning">{item.pendientes ?? 0}</span></td>
                           <td className="jefatura-td-num"><span className="jefatura-pill jefatura-pill-info">{item.enProceso ?? 0}</span></td>
                           <td className="jefatura-td-num"><span className="jefatura-pill jefatura-pill-success">{item.finalizadas ?? 0}</span></td>
+                          <td className="jefatura-td-num"><span className="jefatura-pill jefatura-pill-danger">{atrasosPorEvaluador.get(item.evaluador) ?? 0}</span></td>
                           <td>
                             <div className="jefatura-carga-linea">
                               <div className="jefatura-barra-track jefatura-barra-track-tabla" role="progressbar" aria-label={`${t('jefatura.colCarga')} ${item.evaluador}`} aria-valuenow={porcentaje} aria-valuemin="0" aria-valuemax="100">

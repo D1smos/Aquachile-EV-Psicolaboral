@@ -110,6 +110,18 @@ describe('GestionOfertas', () => {
     expect(screen.queryByText('Analista de Calidad')).not.toBeInTheDocument();
   });
 
+  test('despublica una oferta publicada usando el estado dedicado', async () => {
+    const user = userEvent.setup();
+    renderGestion();
+    await screen.findByText('Operador Acuícola');
+
+    await user.click(screen.getAllByRole('button', { name: 'Despublicar' })[0]);
+
+    await waitFor(() => expect(mocks.cambiarEstadoOferta).toHaveBeenCalledWith('o1', {
+      estado: 'despublicada',
+    }));
+  });
+
   test('abre y cancela el formulario de nueva oferta', async () => {
     const user = userEvent.setup();
     renderGestion();

@@ -251,12 +251,19 @@ export const descargarCv = envolver(async (req, res, next) => {
   if (!cv) {
     throw new ErrorHttp('El candidato no tiene un CV disponible', 404);
   }
-  const { rutaAbsoluta } = localizarArchivo(candidato, cv.id);
+  const { archivo } = localizarArchivo(candidato, cv.id);
+  if (archivo.storageKey && archivo.proveedor === 'supabase') {
+    const { url } = await urlArchivo(candidato.id, archivo.id, 'download');
+    res.redirect(302, url);
+    return;
+  }
+  const rutaAbsoluta = rutaLocalArchivo(archivo);
   const informacion = await stat(rutaAbsoluta).catch(() => null);
   if (!informacion?.isFile()) {
     throw new ErrorHttp('El CV ya no está disponible', 404);
   }
-  res.setHeader('Content-Disposition', cabeceraContenido(cv.nombreOriginal));
+  res.setHeader('Content-Type', archivo.mimetype || 'application/octet-stream');
+  res.setHeader('Content-Disposition', cabeceraContenido(archivo.nombreOriginal, 'download'));
   res.sendFile(path.resolve(rutaAbsoluta), { cacheControl: true, maxAge: '5m' }, (error) => {
     if (error && !res.headersSent) next(error);
   });

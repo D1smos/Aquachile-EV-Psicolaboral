@@ -33,7 +33,7 @@ const formatearFecha = (valor, idioma) => {
 
 const coincideFiltro = (oferta, filtro) => {
   if (filtro === 'publicadas') return oferta.estado === 'publicada';
-  if (filtro === 'despublicadas') return oferta.estado !== 'publicada';
+  if (filtro === 'despublicadas') return oferta.estado === 'despublicada';
   return true;
 };
 
@@ -312,7 +312,7 @@ export default function GestionOfertas({ mostrarToast }) {
                 <button
                   type="button"
                   className="boton boton-secundario boton-sm"
-                  onClick={() => estado(oferta, oferta.estado === 'publicada' ? 'borrador' : 'publicada')}
+                  onClick={() => estado(oferta, oferta.estado === 'publicada' ? 'despublicada' : 'publicada')}
                 >
                   {oferta.estado === 'publicada' ? t('ofertas.despublicar') : t('ofertas.publicar')}
                 </button>

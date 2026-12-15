@@ -90,6 +90,21 @@ describe('JefaturaDashboard', () => {
     expect(screen.getAllByText('13').length).toBeGreaterThan(0);
   });
 
+  test('filtra la carga por evaluadores con atrasos', async () => {
+    const user = userEvent.setup();
+    mocks.resumenJefatura.mockResolvedValue(RESUMEN);
+    const { container } = renderPagina();
+    await screen.findByText('Panel de Jefatura');
+
+    await user.selectOptions(screen.getByLabelText('Filtrar por carga'), 'atrasos');
+
+    const tablaCarga = container.querySelectorAll('.jefatura-tabla')[0];
+    const filas = tablaCarga.querySelectorAll('tbody tr');
+    expect(filas).toHaveLength(1);
+    expect(filas[0]).toHaveTextContent('evaluador@aquachile.cl');
+    expect(filas[0]).not.toHaveTextContent('psicologo@aquachile.cl');
+  });
+
   test('presenta los seis indicadores como tarjetas métricas con icono y valor', async () => {
     mocks.resumenJefatura.mockResolvedValue(RESUMEN);
     const { container } = renderPagina();

@@ -325,6 +325,29 @@ test('el cierre de ofertas exige motivo y excluye la oferta del listado público
   assert.equal(reapertura.respuesta.status, 200);
   assert.equal(reapertura.datos.oferta.motivoCierre, null);
   assert.equal(reapertura.datos.oferta.fechaCierre, null);
+
+  const despublicada = await peticion('PATCH', `/ofertas/${ofertaId}/estado`, {
+    token: tokenAnalista,
+    cuerpo: { estado: 'despublicada' },
+  });
+  assert.equal(despublicada.respuesta.status, 200);
+  assert.equal(despublicada.datos.oferta.estado, 'despublicada');
+  const publicasTrasDespublicar = await peticion('GET', '/ofertas/publicas');
+  assert.ok(!publicasTrasDespublicar.datos.ofertas.some((oferta) => oferta.id === ofertaId));
+});
+
+test('descarga el CV almacenado en disco con cabecera de adjunto', async () => {
+  const buffer = await generarPdf('Currículum vitae de prueba EFT con experiencia suficiente.');
+  const subida = await subirDocumento('cv', buffer, 'cv-ana-eft.pdf', 'application/pdf');
+  assert.equal(subida.respuesta.status, 201);
+
+  const descarga = await fetch(`${baseUrl}/candidatos/${candidato.id}/cv`, {
+    headers: { Authorization: `Bearer ${tokenEvaluador}` },
+  });
+  assert.equal(descarga.status, 200);
+  assert.match(descarga.headers.get('content-type') ?? '', /application\/pdf/);
+  assert.match(descarga.headers.get('content-disposition') ?? '', /attachment; filename="cv-ana-eft\.pdf"/);
+  assert.ok(Buffer.from(await descarga.arrayBuffer()).length > 0);
 });
 
 test('persiste la oferta seleccionada en el candidato y la carpeta privada', async () => {
