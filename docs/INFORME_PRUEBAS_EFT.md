@@ -29,11 +29,11 @@ npm run test:cobertura --prefix backend
 
 | Capa | Resultado | Cobertura / estado | Exit code |
 |---|---|---:|---:|
-| Backend (`node:test` + c8) | **257/257 PASS** (0 fail) | Líneas **86,84 %** | 0 |
+| Backend (`node:test` + c8) | **258/258 PASS** (0 fail) | Líneas **86,88 %** | 0 |
 | Frontend (`Vitest` + RTL) | **219/219 PASS** (0 fail) | Líneas **92,47 %** | 0 |
 | Lint frontend (`ESLint`) | **0 errores · 1 warning preexistente** (`react-hooks/exhaustive-deps`) | — | 0 |
 | Build frontend (`vite build`) | **OK** | artefacto de producción generado correctamente | 0 |
-| **Total automatizado** | **476/476 PASS (0 fail)** | Backend + Frontend | 0 |
+| **Total automatizado** | **477/477 PASS (0 fail)** | Backend + Frontend | 0 |
 
 > Cobertura de líneas medida con c8 (backend) y V8 (frontend). El umbral EFT de ≥85 % se cumple en ambas capas.
 
@@ -98,4 +98,4 @@ Se ejecutaron recorridos de interfaz con Playwright/Edge: **24/24 PASS en escrit
 
 ## 9. Conclusión
 
-La versión EFT cumple las metas de calidad: **0 fallos** en 476 pruebas, **lint 0 errores** (1 warning preexistente), **build OK** y **cobertura ≥85 %** en backend (86,84 %) y frontend (92,47 %). Las integraciones Resend y Google Calendar/Meet fueron verificadas funcionalmente en el entorno de prueba autorizado y su evidencia se respalda en las pruebas de integración y los registros persistidos.
+La versión EFT cumple las metas de calidad: **0 fallos** en 477 pruebas, **lint 0 errores** (1 warning preexistente), **build OK** y **cobertura ≥85 %** en backend (86,88 %) y frontend (92,47 %). Las integraciones Resend y Google Calendar/Meet fueron verificadas funcionalmente en el entorno de prueba autorizado y su evidencia se respalda en las pruebas de integración y los registros persistidos.

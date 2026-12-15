@@ -2,7 +2,7 @@
 
 **Proyecto:** Aplicación web de reclutamiento y evaluación psicolaboral AquaChile  
 **Versión:** 1.0  
-**Fecha:** 14-12-2026  
+**Fecha:** 15-12-2026  
 **Estado:** Especificación de cierre para el MVP académico  
 **Referencia prioritaria:** `DSY1104_EFT_AquaChile_2026.pdf` y decisiones de cierre EFT aprobadas por el equipo.
 
@@ -73,6 +73,12 @@ La IA SHALL ser apoyo explicable sobre documentos ficticios, mostrar modelo/crit
 
 El proyecto SHALL incluir pruebas unitarias, integración y componentes/UI. La cobertura de líneas SHALL ser al menos 85 % en backend y frontend, informadas por separado. Los resultados SHALL indicar comando, versión probada, conteo y limitaciones.
 
+### EFT-E13 — Autenticación corporativa simulada y migración a Microsoft Entra ID
+
+El sistema SHALL ofrecer un flujo de acceso corporativo simulado para cuentas habilitadas del dominio `@aquachile.cl`, alineado con Microsoft Entra ID. El flujo SHALL validar el dominio y la cuenta, resolver el rol interno y registrar el metadato `authProvider: 'entra_id_simulado'`, sin conexión real a la infraestructura de AquaChile. Los dominios externos y las cuentas no habilitadas SHALL rechazarse con un error comprensible. La simulación no SHALL presentarse como una integración productiva.
+
+La entrega SHALL documentar el plan de migración a Microsoft Entra ID real: preparación de la aplicación y credenciales, adaptación del frontend, validación de tokens y roles en el backend, cutover, rollback y consideraciones de seguridad y privacidad. El detalle técnico SHALL mantenerse en el Informe Técnico, sección 6.
+
 ## 4. Requisitos no funcionales
 
 - **Seguridad:** nunca versionar `.env`, claves, tokens, CV reales ni documentos personales.
@@ -92,6 +98,7 @@ El proyecto SHALL incluir pruebas unitarias, integración y componentes/UI. La c
 6. Cambios de Kanban conservan trazabilidad y no confunden el estado Kanban con el estado del proceso.
 7. Mensajes/integraciones reflejan `enviado`, `omitido`, `error`, `pendiente` o `sincronizado` según evidencia.
 8. Pruebas reproducibles demuestran ≥85 % de cobertura de líneas por capa.
+9. Entra ID simulado: una cuenta habilitada `@aquachile.cl` accede con su rol y `authProvider: 'entra_id_simulado'`; un dominio externo o una cuenta no habilitada se rechaza; el plan de migración a Entra ID real está documentado y no se presenta la simulación como integración productiva.
 
 ## 6. Límites de demostración externa
 

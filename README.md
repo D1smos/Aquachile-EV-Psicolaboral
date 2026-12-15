@@ -5,6 +5,15 @@
   * **Vicente Krausse**: Desarrollo del frontend, componentes React, validaciones, estilos, experiencia de usuario y pruebas con Vitest.
   * **David Soto**: Desarrollo del backend, API REST, persistencia SQLite/PostgreSQL, autenticación y seguridad.
 
+### Trazabilidad de aportes
+
+El archivo [`.mailmap`](.mailmap) normaliza la autoría de los commits para que `git shortlog`, `git log` y GitHub atribuyan los aportes a los integrantes del equipo.
+
+| Integrante | Identidades normalizadas en Git | Aportes principales |
+|---|---|---|
+| **Vicente Krausse** | `mardram <vi.krausse@duocuc.cl>`, `vicente <vi.krausse@duocuc.cl>`, `vicente <vicentekraussehaase@gmail.com>` | Frontend React, UX/UI, Kanban, panel de Jefatura, tutorial guiado, i18n y pruebas Vitest. |
+| **David Soto** | `David <davidisotomora@gmail.com>` | Backend, API REST, persistencia, autenticación, seguridad, notificaciones, Calendar/Meet, IA y OpenAPI. |
+
 ## Descripción del Proyecto
 Plataforma web corporativa diseñada para la gestión integral, seguimiento y análisis de las evaluaciones psicolaborales de los candidatos en los procesos de selección de AquaChile.
 
@@ -14,7 +23,7 @@ El MVP se compone de un portal público para postulantes y módulos privados par
 
 ## Tecnologías Utilizadas
 * **Frontend**: React 18, Vite 5, React Router 6, Bootstrap 5 y Bootstrap Icons.
-* **Backend**: Node.js 24, Express, JWT, bcryptjs, Multer y Nodemailer.
+* **Backend**: Node.js 24, Express, JWT, bcryptjs, Multer, Resend y Nodemailer (SMTP alternativo).
 * **Base de datos**: SQLite local con `node:sqlite` o PostgreSQL/Supabase mediante `DATABASE_URL`.
 * **Almacenamiento**: disco local o Supabase Storage con bucket privado, URLs firmadas y deduplicación por SHA-256.
 * **Pruebas**: `node:test` en backend y Vitest + Testing Library + jsdom en frontend.
@@ -24,7 +33,7 @@ El MVP se compone de un portal público para postulantes y módulos privados par
 * `/backend`: Contiene la lógica del servidor, API REST, servicios, validadores y configuración de base de datos.
   * `src/services/almacenamiento/`: adaptadores local y Supabase Storage.
   * `src/scripts/migrar-archivos-storage.js`: migración idempotente de archivos existentes.
-* `/docs`: Contiene el ERS y la documentación de apoyo del proyecto.
+* `/docs`: Contiene el ERS, manual, informes, registro de correcciones EFT, documentos históricos y capturas.
 * `/scripts`: Contiene el script de verificación del entorno.
 * `SETUP.md`: Guía detallada de instalación, variables de entorno y solución de problemas.
 * `.gitignore`: Configuración de exclusión de archivos temporales, dependencias, variables de entorno y cargas.
@@ -44,7 +53,7 @@ El MVP se compone de un portal público para postulantes y módulos privados par
 * **Panel de Jefatura**: Indicadores y seguimiento de solo lectura, exclusivo para el rol `jefatura`.
 * **Tutorial guiado**: Recorrido adaptado al rol y con posicionamiento responsive.
 * **Generación de Informes**: Exportación CSV y ficha individual en PDF.
-* **Notificaciones por Correo**: Confirmación de postulación y aviso de aprobación cuando SMTP está configurado.
+* **Notificaciones por Correo**: Confirmación al postulante, aviso al analista, asignación, avance y cierre mediante **Resend** (con SMTP como alternativa), sin adjuntar el CV.
 
 ## Requisitos Previos
 Para la ejecución del proyecto en un entorno local se requiere:
@@ -100,7 +109,7 @@ Para la ejecución del proyecto en un entorno local se requiere:
    * Frontend: <http://127.0.0.1:5173>
    * API: <http://127.0.0.1:5000>
 
-La guía completa de variables, base de datos, SMTP, modo producción y solución de problemas está en [`SETUP.md`](SETUP.md).
+La guía completa de variables, base de datos, correo (Resend/SMTP), modo producción y solución de problemas está en [`SETUP.md`](SETUP.md).
 
 ## Cuentas de Demostración
 Las cuentas se crean en el primer arranque con los valores definidos en `backend/.env`. Son **credenciales ficticias solo para demo/desarrollo**; en producción deben reemplazarse y no se versionan.
@@ -169,12 +178,25 @@ La salida más reciente de cada comando es la evidencia de referencia para una e
 * El apoyo automático es una ayuda para el evaluador y no reemplaza su revisión profesional.
 
 ## Documentación
-* [`SETUP.md`](SETUP.md): instalación, entornos, base de datos y solución de problemas.
-* [`docs/ERS_EP2.md`](docs/ERS_EP2.md): especificación histórica de EP2; no es el ERS final EFT.
-* [`docs/ERS_EFT_DS1104.md`](docs/ERS_EFT_DS1104.md): requisitos y criterios de aceptación EFT.
-* [`docs/DOCUMENTO_TECNICO_EA3.md`](docs/DOCUMENTO_TECNICO_EA3.md): arquitectura, modelo, API y permisos.
-* [`docs/MANUAL_USUARIO_EA3.md`](docs/MANUAL_USUARIO_EA3.md): guía de uso de los módulos EFT.
-* [`docs/INFORME_PRUEBAS_EA3.md`](docs/INFORME_PRUEBAS_EA3.md): comandos, resultados y limitaciones de las pruebas.
+
+### Entrega EFT
+
+* [`SETUP.md`](SETUP.md): instalación, entornos, base de datos, ejecución y solución de problemas.
+* [`docs/ERS_EFT_DSY1104.md`](docs/ERS_EFT_DSY1104.md): ERS final, requisitos y criterios de aceptación EFT.
+* [`docs/MANUAL_USUARIO_EFT.md`](docs/MANUAL_USUARIO_EFT.md): manual de usuario profesional con capturas y procedimientos.
+* [`docs/INFORME_TECNICO_EFT.md`](docs/INFORME_TECNICO_EFT.md): arquitectura, modelo de datos, API/Swagger, seguridad, integraciones, infraestructura y mantenimiento.
+* [`docs/INFORME_PRUEBAS_EFT.md`](docs/INFORME_PRUEBAS_EFT.md): comandos, resultados, cobertura, pruebas de interfaz y evidencias.
+* [`docs/REGISTRO_CORRECCIONES_EFT.md`](docs/REGISTRO_CORRECCIONES_EFT.md): observaciones de EA2, EA3 y AquaChile, cambios, responsables y evidencias.
+* [`docs/capturas/`](docs/capturas/): evidencia visual de los flujos EFT.
+
+### Documentación histórica EA3/EP2
+
+Estos documentos se conservan como antecedentes; no reemplazan la documentación EFT anterior.
+
+* [`docs/ERS_EP2.md`](docs/ERS_EP2.md): especificación histórica de EP2.
+* [`docs/DOCUMENTO_TECNICO_EA3.md`](docs/DOCUMENTO_TECNICO_EA3.md): arquitectura, modelo, API y permisos de EA3.
+* [`docs/MANUAL_USUARIO_EA3.md`](docs/MANUAL_USUARIO_EA3.md): guía de uso de los módulos EA3.
+* [`docs/INFORME_PRUEBAS_EA3.md`](docs/INFORME_PRUEBAS_EA3.md): comandos, resultados y limitaciones de EA3.
 
 ## Estado del Proyecto
 La aplicación es un MVP académico. El Panel de Jefatura es exclusivo de `jefatura` tanto en frontend como en API. Las credenciales y disponibilidad de Resend, Google Calendar/Meet y OpenRouter deben verificarse por entorno; la presencia de variables no prueba una operación externa real. No cargar documentos personales reales ni publicar archivos `.env`, bases locales o `backend/uploads`.
